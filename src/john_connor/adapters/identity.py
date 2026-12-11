@@ -221,6 +221,15 @@ def as_adapter_matrix(
             f"{name} must be real-valued",
             {"field": name, "dtype": str(raw.dtype)},
         )
+    if raw.size > MAX_ADAPTER_MATRIX_ELEMENTS:
+        raise ResourceLimitError(
+            f"{name} exceeds the adapter matrix element bound",
+            {
+                "field": name,
+                "elements": int(raw.size),
+                "max_elements": MAX_ADAPTER_MATRIX_ELEMENTS,
+            },
+        )
     try:
         matrix = np.array(raw, dtype=np.float64, copy=True)
     except (TypeError, ValueError) as exc:
@@ -309,6 +318,15 @@ def as_adapter_vector(
             f"{name} must be real-valued",
             {"field": name, "dtype": str(raw.dtype)},
         )
+    if raw.size > MAX_ADAPTER_MATRIX_ELEMENTS:
+        raise ResourceLimitError(
+            f"{name} exceeds the adapter element bound",
+            {
+                "field": name,
+                "elements": int(raw.size),
+                "max_elements": MAX_ADAPTER_MATRIX_ELEMENTS,
+            },
+        )
     try:
         vector = np.array(raw, dtype=np.float64, copy=True)
     except (TypeError, ValueError) as exc:
@@ -335,6 +353,15 @@ def as_adapter_vector(
         )
     if not bool(np.isfinite(vector).all()):
         raise ValidationFailure(f"{name} contains non-finite values", {"field": name})
+    if vector.size > MAX_ADAPTER_MATRIX_ELEMENTS:
+        raise ResourceLimitError(
+            f"{name} exceeds the adapter element bound",
+            {
+                "field": name,
+                "elements": int(vector.size),
+                "max_elements": MAX_ADAPTER_MATRIX_ELEMENTS,
+            },
+        )
     return np.ascontiguousarray(vector.reshape(1, -1))
 
 

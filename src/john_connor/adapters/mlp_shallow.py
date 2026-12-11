@@ -52,6 +52,8 @@ from john_connor.adapters.budget import (
 )
 from john_connor.adapters.entity import AdapterType
 from john_connor.adapters.identity import (
+    MAX_ADAPTER_MATRIX_ELEMENTS,
+    MIN_FIT_SAMPLES,
     FloatMatrix,
     as_adapter_matrix,
     as_adapter_vector,
@@ -62,7 +64,7 @@ from john_connor.adapters.identity import (
     require_seed,
     require_transform_matrix,
 )
-from john_connor.core.errors import CompatibilityError, ValidationFailure
+from john_connor.core.errors import CompatibilityError, ResourceLimitError, ValidationFailure
 
 __all__ = [
     "EARLY_STOP_PATIENCE",
@@ -87,6 +89,11 @@ INTERNAL_VALIDATION_FRACTION: Final[float] = 0.2
 
 #: Global gradient-norm clip; keeps tanh saturation from causing an Adam overshoot.
 GRADIENT_CLIP_NORM: Final[float] = 5.0
+
+#: Ceiling on the largest ``n x max(hidden, dst)`` activation intermediate (4,194,304 elements =
+#: 32 MiB of float64 per array). Full-batch Adam holds several such arrays; this bound keeps the CPU
+#: profile inside its memory envelope and refuses an oversized request before allocating.
+MAX_TRAINING_ACTIVATION_ELEMENTS: Final[int] = MAX_ADAPTER_MATRIX_ELEMENTS // 4
 
 _ADAM_BETA1: Final[float] = 0.9
 _ADAM_BETA2: Final[float] = 0.999
@@ -303,6 +310,22 @@ class MLPShallowAdapter:
             src_dim=self._src_dim,
             dst_dim=self._dst_dim,
         )
+        if left.shape[0] < MIN_FIT_SAMPLES:
+            raise ValidationFailure(
+                "MLP fitting requires at least two training rows",
+                {"field": "X", "rows": int(left.shape[0])},
+            )
+        activation_elements = left.shape[0] * max(self._hidden_dim, self._dst_dim)
+        if activation_elements > MAX_TRAINING_ACTIVATION_ELEMENTS:
+            raise ResourceLimitError(
+                "MLP training activation would exceed the CPU memory envelope",
+                {
+                    "rows": int(left.shape[0]),
+                    "width": max(self._hidden_dim, self._dst_dim),
+                    "elements": activation_elements,
+                    "max_elements": MAX_TRAINING_ACTIVATION_ELEMENTS,
+                },
+            )
         train_index, validation_index = _internal_split(left.shape[0], self._seed)
         training_x = left[train_index]
         training_y = right[train_index]
