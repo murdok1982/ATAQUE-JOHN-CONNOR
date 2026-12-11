@@ -37,9 +37,7 @@ __all__ = [
 MAX_CAPTURE_TEXT_CHARS: Final[int] = 4096
 
 #: Canonical lowercase hyphenated UUID form; a malformed id is a 422, not a 404.
-_UUID_PATTERN: Final[str] = (
-    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
-)
+_UUID_PATTERN: Final[str] = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 
 #: Position strategies admitted by the capture endpoint.
 type CaptureStrategy = Literal["last", "mean", "all", "slice"]
