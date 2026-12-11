@@ -259,12 +259,12 @@ def _as_classes(value: object, *, n_columns: int) -> IntVector:
             "classes must have exactly one label per probability column",
             {"argument": "classes", "n_classes": int(labels.size), "n_columns": n_columns},
         )
-    unique = np.unique(labels)
+    unique, counts = np.unique(labels, return_counts=True)
     if int(unique.size) != int(labels.size):
-        duplicated = [int(label) for label in labels if int(np.count_nonzero(labels == label)) > 1]
+        duplicated = sorted(int(label) for label in unique[counts > 1])
         raise ValidationFailure(
             "classes must be distinct",
-            {"argument": "classes", "duplicated": sorted(set(duplicated))},
+            {"argument": "classes", "duplicated": duplicated},
         )
     return labels
 
