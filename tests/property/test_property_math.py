@@ -95,7 +95,11 @@ def test_pca_shape_invariance(data: st.DataObject) -> None:
     assume(bool(np.all(np.std(matrix, axis=0) >= 1e-6)))
 
     generator = data.draw(arrays(np.float64, (n_features, n_features), elements=ELEMENTS))
-    assume(abs(float(np.linalg.det(generator))) > 1e-3)
+    generator_scale = float(np.max(np.abs(generator))) if generator.size else 0.0
+    assume(generator_scale > 0.0)
+    # Scale before the determinant: subnormal draws (|x| ~ 1e-311) make LAPACK's det divide by
+    # zero, which is a property of the test's conditioning check, not of the estimator.
+    assume(abs(float(np.linalg.det(generator / generator_scale))) > 1e-3)
     rotation = np.linalg.qr(generator)[0]
 
     base = pca(matrix)
