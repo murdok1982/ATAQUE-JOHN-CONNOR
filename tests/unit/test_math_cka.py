@@ -18,6 +18,7 @@ from numpy.typing import NDArray
 
 from john_connor.core.errors import ResourceLimitError, ValidationFailure
 from john_connor.representations.metrics import (
+    RBF_KERNEL_MAX_ELEMENTS,
     RBF_MEDIAN_MAX_POINTS,
     cka,
     linear_cka,
@@ -247,6 +248,19 @@ def test_rbf_cka_rejects_non_positive_gamma() -> None:
         rbf_cka(left, right, gamma=-1.0)
     with pytest.raises(ValidationFailure, match="strictly positive"):
         rbf_cka(left, right, gamma=float("nan"))
+    with pytest.raises(ValidationFailure, match="gamma must be a number"):
+        rbf_cka(left, right, gamma="0.5")  # type: ignore[arg-type]
+
+
+def test_rbf_cka_rejects_a_quadratic_kernel_above_the_ceiling() -> None:
+    """RBF CKA allocates ``n x n`` kernels; the bound is checked before any allocation."""
+    samples = int(np.sqrt(RBF_KERNEL_MAX_ELEMENTS)) + 1
+    rng = np.random.default_rng(SEED)
+    left = rng.standard_normal((samples, 1))
+    right = rng.standard_normal((samples, 1))
+
+    with pytest.raises(ResourceLimitError, match="quadratic"):
+        rbf_cka(left, right, gamma=0.5)
 
 
 def test_linear_cka_rejects_an_oversized_within_set_gram() -> None:
