@@ -30,7 +30,7 @@ from john_connor.adapters.budget import (
 from john_connor.adapters.cca_projection import CCAProjectionAdapter
 from john_connor.adapters.entity import MAX_ADAPTER_PARAMETERS
 from john_connor.adapters.mlp_shallow import MLPShallowAdapter
-from john_connor.core.errors import ResourceLimitError, ValidationFailure
+from john_connor.core.errors import CompatibilityError, ResourceLimitError, ValidationFailure
 from john_connor.latent_mapping import fit_adapter
 
 pytestmark = pytest.mark.unit
@@ -228,3 +228,34 @@ def test_cca_component_count_cannot_exceed_shared_width() -> None:
     """``k <= min(src_dim, dst_dim)`` is a validated contract, not a clamped request."""
     with pytest.raises(ValidationFailure):
         CCAProjectionAdapter(src_dim=4, dst_dim=3, n_components=4)
+
+
+def test_cca_array_layout_is_closed_and_component_count_is_checked() -> None:
+    """A CCA artifact must carry every tensor, and an explicit ``k`` must match it."""
+    source, target = _nonlinear_problem(n=120, src_dim=6, dst_dim=5)
+    adapter, _ = fit_adapter("cca_projection", source, target, seed=SEED)
+    arrays = adapter.to_arrays()
+    assert set(arrays) == {
+        "x_weights",
+        "y_weights",
+        "x_mean",
+        "y_mean",
+        "reconstruction_weights",
+    }
+    with pytest.raises(ValidationFailure):
+        CCAProjectionAdapter.from_arrays(
+            {name: value for name, value in arrays.items() if name != "x_mean"},
+            src_dim=6,
+            dst_dim=5,
+        )
+    with pytest.raises(CompatibilityError):
+        CCAProjectionAdapter(
+            src_dim=6,
+            dst_dim=5,
+            n_components=3,
+            x_weights=arrays["x_weights"],
+            y_weights=arrays["y_weights"],
+            x_mean=arrays["x_mean"],
+            y_mean=arrays["y_mean"],
+            reconstruction_weights=arrays["reconstruction_weights"],
+        )
