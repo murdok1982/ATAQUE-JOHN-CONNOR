@@ -1,0 +1,55 @@
+# ATAQUE JOHN CONNOR — reference configuration (profile: cpu)
+#
+# This file is REFERENCE configuration, not an implicitly merged source. Nothing in the runtime
+# reads it unless an entry point calls
+#   john_connor.config.settings.load_config_file("config/jc.toml")
+# Precedence, highest first: explicit overrides > JC_* environment variables > this file > the
+# locked constants in src/john_connor/config/defaults.py.
+#
+# Schema: dotted TOML keys map 1:1 onto JCSettings fields. An unknown key, or a value outside its
+# documented bound, is a ConfigurationError that names the offending dotted key (for example
+# `storage.max_payload_bytes`) and stops the process before any database file is created.
+# The CPU-only profile is the only supported profile in v1 (ADR-001); `low-memory` only lowers caps.
+
+schema_version = 1
+profile = "cpu"
+
+[api]
+# Loopback only. Any other bind address is rejected unless `allow_non_loopback` is set, which
+# emits a HIGH startup warning event (ARCHITECTURE.md §6).
+host = "127.0.0.1"
+port = 8765
+allow_non_loopback = false
+rate_limit_per_minute = 120
+
+[runtime]
+# Hard offline invariant: the platform never contacts the network. This value cannot be disabled.
+offline_mode = true
+# Matches the 4 physical cores of the verified host; never exceeds 8.
+torch_threads = 4
+# DEBUG | INFO | WARNING | ERROR
+log_level = "INFO"
+
+[storage]
+# Mutable, transactional, evidence-bearing state must live on a POSIX filesystem (ADR-005).
+# `~` is expanded; relative paths are resolved against the current working directory.
+data_dir = "~/.local/share/john-connor"
+artifact_dir = "~/.local/share/john-connor/artifacts"
+key_dir = "~/.local/share/john-connor/keys"
+# Leave unset (or omit) to derive `sqlite:///<data_dir>/jc.db`. Only sqlite:/// file URLs are
+# accepted; query parameters, network hosts and in-memory databases are rejected.
+# database_url = "sqlite:///~/.local/share/john-connor/jc.db"
+sqlite_timeout = 5.0
+
+# Request-body guard for the API (8 MiB) and tensor budget (64 MiB); both are ceilings.
+max_payload_bytes = 67108864
+# Per-file model artifact cap (512 MiB).
+max_artifact_bytes = 536870912
+
+[limits]
+max_sequence_length = 512
+max_batch_size = 8
+
+[models]
+# Authorized local checkpoints, opened read-only. Weights are never copied or downloaded.
+root = "/run/media/fsociety/Extension/AutoEntrenamientUncensored/checkpoints"
