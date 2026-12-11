@@ -18,8 +18,9 @@ Offline contract (SPEC NFR-01/NFR-04)
 ``HF_HUB_OFFLINE``/``TRANSFORMERS_OFFLINE`` are forced before ``transformers`` is imported, every
 load passes ``local_files_only=True`` and ``trust_remote_code=False``, and the safetensors header
 is validated by :class:`john_connor.models.loader.SafeModelLoader` before a single weight is
-deserialized. A missing or unsafe artifact fails with a typed :class:`ModelLoadError`; the provider
-never downloads and never falls back to a different format.
+deserialized. A missing or unreadable artifact fails with a typed :class:`ModelLoadError`; an unsafe
+format fails with :class:`john_connor.core.errors.ArtifactRejected` before any deserialization. The
+provider never downloads and never falls back to a different format.
 """
 
 from __future__ import annotations
@@ -60,6 +61,9 @@ MAX_SEQUENCE_LENGTH: Final[int] = 512
 
 #: Input ids are always two-dimensional: ``[batch, sequence]``.
 _INPUT_RANK: Final[int] = 2
+
+#: A hidden-state tensor is always three-dimensional: ``[batch, sequence, hidden]``.
+_HIDDEN_RANK: Final[int] = 3
 
 #: Environment contract forced before any hub-aware import (SPEC NFR-01/NFR-04).
 _OFFLINE_ENVIRONMENT: Final[Mapping[str, str]] = {
@@ -150,6 +154,14 @@ class ForwardResult:
             raise ValidationFailure(
                 "a forward result must expose at least the embedding hidden state",
                 {"reason": "FORWARD_RESULT_INVALID", "hidden_states": 0},
+            )
+        if self.hidden_states[0].ndim != _HIDDEN_RANK:
+            raise ValidationFailure(
+                "hidden states must be shaped [batch, sequence, hidden]",
+                {
+                    "reason": "FORWARD_RESULT_INVALID",
+                    "ndim": int(self.hidden_states[0].ndim),
+                },
             )
         batch, sequence, hidden = self.hidden_states[0].shape
         for index, state in enumerate(self.hidden_states):
@@ -415,13 +427,19 @@ class LocalTransformerProvider:
             ModelNotLoadedError: When called before :meth:`load`.
         """
         state = self._require_loaded()
+        torch = _torch()
         digest = hashlib.sha256()
         state_dict: Mapping[str, Any] = state.model.state_dict()
         for name in sorted(state_dict):
-            tensor = state_dict[name].detach().to(device="cpu").contiguous()
+            tensor = state_dict[name].detach().to(device="cpu")
+            if bool(tensor.is_floating_point()):
+                # bfloat16 has no NumPy equivalent; the digest only proves non-mutation, so a
+                # deterministic float32 view is the correct normalisation.
+                tensor = tensor.to(dtype=torch.float32)
+            contiguous = tensor.contiguous()
             digest.update(name.encode("utf-8"))
-            digest.update(str(tensor.dtype).encode("utf-8"))
-            digest.update(tensor.numpy().tobytes())
+            digest.update(str(contiguous.dtype).encode("utf-8"))
+            digest.update(contiguous.numpy().tobytes())
         return digest.hexdigest()
 
     # ------------------------------------------------------------------ forward
