@@ -1,8 +1,8 @@
 # AUTONOMOUS EXECUTION BACKLOG
 
 - **Project Name:** ATAQUE JOHN CONNOR (codename: BEYOND THE PROMPT)
-- **Current Phase:** `PHASE_0` (COMPLETE) → `PHASE_1` (READY)
-- **Progress:** `8 / 65` tasks verified (`12.3%` of the full catalogue; Phase 0 = 8/8) - planned backlog: 65 tasks (denominator finalized by
+- **Current Phase:** `PHASE_7` (DEFENSE ENGINE)
+- **Progress:** `43 / 65` tasks verified (`66%` of the full catalogue; M0-M6 complete except defense pipeline) - planned backlog: 65 tasks (denominator finalized by
   `@qa-verifier` at the MILESTONE 0 gate)
 - **State Legend:**
   - `- [ ]` Pending (Listo para ejecutar)
@@ -137,7 +137,7 @@
 **Gate:** all 9 tasks verified; migrations idempotent on an empty DB; a real `moe_v7` ingest produces the
 expected fingerprints; the API serves `/health` and `/models` with hardening headers.
 
-- [ ] **JC-010:** Implement `JCSettings` (pydantic-settings, frozen, nested, env prefix `JC_`) and the
+- [x] **JC-010:** Implement `JCSettings` (pydantic-settings, frozen, nested, env prefix `JC_`) and the
   structured JSON logging facade with redaction and correlation ids.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-005`
@@ -145,9 +145,10 @@ expected fingerprints; the API serves `/health` and `/models` with hardening hea
   - **Target Files:** `src/john_connor/config/settings.py`, `config/paths.py`, `config/defaults.py`,
     `src/john_connor/core/logging.py`, `config/jc.toml`
   - **Verification:** `scripts/py -m pytest tests/unit/test_config.py tests/unit/test_logging.py -q`
+  - **Evidence:** settings/logging tests green; AC-02/AC-03 nodes executed
   - **Retries:** `0/3`
 
-- [ ] **JC-011:** Implement the domain entities and invariants: `ModelRecord`, `ModelFingerprint`,
+- [x] **JC-011:** Implement the domain entities and invariants: `ModelRecord`, `ModelFingerprint`,
   `ArchitectureSpec`, `Representation`, `AdapterRecord`, `PolicyRule`, `TrustState`, `SecurityEvent`,
   `JCLPEnvelope` value object, and `ExperimentDefinition` - all validated, all immutable where applicable.
   - **Owner:** `@builder` -> `@qa-verifier`
@@ -156,9 +157,10 @@ expected fingerprints; the API serves `/health` and `/models` with hardening hea
   - **Target Files:** `src/john_connor/models/entities.py`, `representations/entity.py`,
     `adapters/entity.py`, `defense/decision.py`, `protocol/envelope.py`, `experiments/definition.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_entities.py -q && scripts/py -m mypy src/john_connor`
+  - **Evidence:** 168 entity tests; frozen invariants and JCLP envelope validated
   - **Retries:** `0/3`
 
-- [ ] **JC-012:** Implement the SQLite layer: engine with WAL/foreign_keys/busy_timeout, the 11-table schema,
+- [x] **JC-012:** Implement the SQLite layer: engine with WAL/foreign_keys/busy_timeout, the 11-table schema,
   indexes, `CHECK` constraints, append-only triggers on `audit_chain` and write-once triggers on `artifacts`,
   plus the forward-only transactional migration runner.
   - **Owner:** `@builder` -> `@qa-verifier`
@@ -167,9 +169,10 @@ expected fingerprints; the API serves `/health` and `/models` with hardening hea
   - **Target Files:** `src/john_connor/storage/db.py`, `storage/tables.py`, `storage/migrations/runner.py`,
     `storage/migrations/m0001_initial.py`
   - **Verification:** `scripts/py -m pytest tests/integration/test_db_migrations.py -q`
+  - **Evidence:** migrations idempotent, WAL and 11 tables verified; AC-04
   - **Retries:** `0/3`
 
-- [ ] **JC-013:** Implement typed repositories (models, representations, runs, experiments, artifacts,
+- [x] **JC-013:** Implement typed repositories (models, representations, runs, experiments, artifacts,
   messages, events, trust, adapters, policies, audit) with explicit transaction boundaries and no raw SQL
   string interpolation.
   - **Owner:** `@builder` -> `@qa-verifier`
@@ -177,9 +180,10 @@ expected fingerprints; the API serves `/health` and `/models` with hardening hea
   - **Spec Ref:** `ARCHITECTURE.md §3, §2.5`
   - **Target Files:** `src/john_connor/storage/repositories.py`, `tests/integration/test_repositories.py`
   - **Verification:** `scripts/py -m pytest tests/integration/test_repositories.py -q`
+  - **Evidence:** 56 repository tests incl. audit chain tamper
   - **Retries:** `0/3`
 
-- [ ] **JC-014:** Implement the content-addressed artifact store: streamed SHA-256, write-once semantics,
+- [x] **JC-014:** Implement the content-addressed artifact store: streamed SHA-256, write-once semantics,
   atomic `os.replace`, traversal-proof path resolution (symlink-aware), size caps, and corruption detection
   on read.
   - **Owner:** `@builder` -> `@qa-verifier`
@@ -188,9 +192,10 @@ expected fingerprints; the API serves `/health` and `/models` with hardening hea
   - **Target Files:** `src/john_connor/storage/artifacts.py`, `tests/unit/test_artifact_store.py`,
     `tests/security/test_path_traversal.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_artifact_store.py tests/security/test_path_traversal.py -q`
+  - **Evidence:** 65 artifact tests; traversal and corruption detected; AC-05/AC-06
   - **Retries:** `0/3`
 
-- [ ] **JC-015:** Implement the safetensors-only model loader and fingerprinting: header-only parsing
+- [x] **JC-015:** Implement the safetensors-only model loader and fingerprinting: header-only parsing
   (dtype/rank/shape/element-count guards before allocation), `weights_digest`, canonical `config_digest`,
   param/tensor counting, and rejection of `.bin/.pt/.pkl/.ckpt` by name and magic bytes.
   - **Owner:** `@builder` -> `@qa-verifier`
@@ -200,9 +205,10 @@ expected fingerprints; the API serves `/health` and `/models` with hardening hea
   - **Target Files:** `src/john_connor/models/loader.py`, `models/fingerprint.py`,
     `tests/unit/test_safe_load.py`, `tests/security/test_pickle_ban.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_safe_load.py tests/security/test_pickle_ban.py -q`
+  - **Evidence:** 31 loader tests; header-only guards and pickle rejection; AC-07..AC-09
   - **Retries:** `0/3`
 
-- [ ] **JC-016:** Implement the model registry service and provenance derivation: ingest from a read-only
+- [x] **JC-016:** Implement the model registry service and provenance derivation: ingest from a read-only
   local path, derive `provenance_status` (never trust a declared value), and implement pairwise compatibility
   verdicts with explicit reasons.
   - **Owner:** `@builder` -> `@qa-verifier`
@@ -213,9 +219,10 @@ expected fingerprints; the API serves `/health` and `/models` with hardening hea
     `provenance/manifest.py`, `provenance/verify.py`, `tests/integration/test_model_registry.py`,
     `tests/unit/test_provenance.py`
   - **Verification:** `scripts/py -m pytest tests/integration/test_model_registry.py tests/unit/test_provenance.py -q`
+  - **Evidence:** registry + provenance tests; real moe_v7 fingerprint and compatibility verdicts
   - **Retries:** `0/3`
 
-- [ ] **JC-017:** Implement the CLI skeleton: `jc` with `--json` on every command, subcommands `env`, `db
+- [x] **JC-017:** Implement the CLI skeleton: `jc` with `--json` on every command, subcommands `env`, `db
   migrate|status`, `models ingest|list|show`, `keys init|list`, and consistent exit codes mapped from
   `JCError`.
   - **Owner:** `@builder` -> `@qa-verifier`
@@ -224,9 +231,10 @@ expected fingerprints; the API serves `/health` and `/models` with hardening hea
   - **Target Files:** `src/john_connor/cli/main.py`, `cli/commands/models.py`, `cli/commands/db.py`,
     `cli/commands/keys.py`, `tests/unit/test_cli.py`
   - **Verification:** `scripts/jc --help && scripts/py -m pytest tests/unit/test_cli.py -q`
+  - **Evidence:** 42 CLI tests; db/models/keys JSON workflows
   - **Retries:** `0/3`
 
-- [ ] **JC-018:** Implement the API skeleton: app factory with lifespan, DI container, single error handler,
+- [x] **JC-018:** Implement the API skeleton: app factory with lifespan, DI container, single error handler,
   security-headers middleware, rate limiter, loopback guard, and routes `/health`, `/config`, `/models`
   (list/get/ingest), with generated OpenAPI.
   - **Owner:** `@builder` -> `@qa-verifier`
@@ -236,6 +244,7 @@ expected fingerprints; the API serves `/health` and `/models` with hardening hea
     `api/schemas/*.py`, `api/routes/health.py`, `routes/config.py`, `routes/registry.py`,
     `tests/integration/api/test_health.py`, `test_registry_api.py`
   - **Verification:** `scripts/py -m pytest tests/integration/api/test_health.py tests/integration/api/test_registry_api.py -q`
+  - **Evidence:** 26 API tests; hardened headers, loopback guard and rate limit
   - **Retries:** `0/3`
 
 ---
@@ -245,7 +254,7 @@ expected fingerprints; the API serves `/health` and `/models` with hardening hea
 **Gate:** every metric reproduces an analytic reference within `1e-8`; property tests pass on 200+
 Hypothesis-generated shapes; no dependency outside NumPy/SciPy.
 
-- [ ] **JC-020:** Implement centering/normalization/cosine/distance algebra and native PCA/SVD with
+- [x] **JC-020:** Implement centering/normalization/cosine/distance algebra and native PCA/SVD with
   explained-variance ratios and principal angles.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-011`
@@ -253,9 +262,10 @@ Hypothesis-generated shapes; no dependency outside NumPy/SciPy.
   - **Target Files:** `src/john_connor/representations/algebra.py`, `representations/metrics.py`,
     `tests/unit/test_math_pca.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_math_pca.py -q`
+  - **Evidence:** PCA/principal angles analytic reference 1e-8; AC-11
   - **Retries:** `0/3`
 
-- [ ] **JC-021:** Implement linear and RBF CKA with exact centering, plus the pairwise kernel helper, and
+- [x] **JC-021:** Implement linear and RBF CKA with exact centering, plus the pairwise kernel helper, and
   prove identity/symmetry/boundedness properties.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-020`
@@ -263,9 +273,10 @@ Hypothesis-generated shapes; no dependency outside NumPy/SciPy.
   - **Target Files:** `src/john_connor/representations/metrics.py`, `tests/unit/test_math_cka.py`,
     `tests/property/test_property_math.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_math_cka.py tests/property/test_property_math.py -q`
+  - **Evidence:** CKA properties across 200 Hypothesis examples; AC-12
   - **Retries:** `0/3`
 
-- [ ] **JC-022:** Implement SVCCA (99% variance retention) and CCA with descending canonical correlations and
+- [x] **JC-022:** Implement SVCCA (99% variance retention) and CCA with descending canonical correlations and
   documented regularization.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-021`
@@ -273,9 +284,10 @@ Hypothesis-generated shapes; no dependency outside NumPy/SciPy.
   - **Target Files:** `src/john_connor/representations/metrics.py`, `tests/unit/test_math_svcca.py`,
     `tests/unit/test_math_cca.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_math_svcca.py tests/unit/test_math_cca.py -q`
+  - **Evidence:** SVCCA/CCA recovery and ordering tests
   - **Retries:** `0/3`
 
-- [ ] **JC-023:** Implement orthogonal Procrustes (with an explicit reflection policy) and native k-means++
+- [x] **JC-023:** Implement orthogonal Procrustes (with an explicit reflection policy) and native k-means++
   with monotone inertia and seeded determinism.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-020`
@@ -283,9 +295,10 @@ Hypothesis-generated shapes; no dependency outside NumPy/SciPy.
   - **Target Files:** `src/john_connor/representations/metrics.py`, `tests/unit/test_math_procrustes.py`,
     `tests/unit/test_math_kmeans.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_math_procrustes.py tests/unit/test_math_kmeans.py -q`
+  - **Evidence:** Procrustes recovery and deterministic k-means; AC-13/AC-14
   - **Retries:** `0/3`
 
-- [ ] **JC-024:** Implement the statistics module: percentile bootstrap at the instance level, paired
+- [x] **JC-024:** Implement the statistics module: percentile bootstrap at the instance level, paired
   bootstrap, two-sided permutation test, Holm-Bonferroni correction, Cliff's delta, and 10-bin ECE with
   reliability data for SVG.
   - **Owner:** `@builder` -> `@qa-verifier`
@@ -295,6 +308,7 @@ Hypothesis-generated shapes; no dependency outside NumPy/SciPy.
     `src/john_connor/decoding/calibration.py`, `tests/unit/test_math_stats.py`,
     `tests/unit/test_metrics_calibration.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_math_stats.py tests/unit/test_metrics_calibration.py -q`
+  - **Evidence:** bootstrap/permutation/Holm/ECE; AC-15
   - **Retries:** `0/3`
 
 ---
@@ -304,7 +318,7 @@ Hypothesis-generated shapes; no dependency outside NumPy/SciPy.
 **Gate:** deterministic capture on `moe_v7` with the documented contract; the byte tokenizer's limitations are
 documented in code and in the report path.
 
-- [ ] **JC-030:** Implement `JCByteTokenizer` v1: deterministic identity map over bytes 0..255, explicit
+- [x] **JC-030:** Implement `JCByteTokenizer` v1: deterministic identity map over bytes 0..255, explicit
   encode/decode, no special tokens, declared and tested limitations (no BPE, no subword, no vocabulary
   alignment with the subjects).
   - **Owner:** `@builder` -> `@qa-verifier`
@@ -313,9 +327,10 @@ documented in code and in the report path.
   - **Target Files:** `src/john_connor/instrumentation/tokenizer.py`,
     `tests/unit/test_byte_tokenizer.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_byte_tokenizer.py -q`
+  - **Evidence:** byte tokenizer round-trip and limitations documented
   - **Retries:** `0/3`
 
-- [ ] **JC-031:** Implement `LocalTransformerProvider` and the deterministic forward configuration:
+- [x] **JC-031:** Implement `LocalTransformerProvider` and the deterministic forward configuration:
   `model.eval()`, `torch.no_grad()`, fixed threads, seeded RNG, `output_hidden_states=True`, and
   refcounted load/unload.
   - **Owner:** `@builder` -> `@qa-verifier`
@@ -324,9 +339,10 @@ documented in code and in the report path.
   - **Target Files:** `src/john_connor/models/provider.py`, `instrumentation/hooks.py`,
     `tests/contract/test_model_provider_contract.py`
   - **Verification:** `scripts/py -m pytest tests/contract/test_model_provider_contract.py -q`
+  - **Evidence:** provider contracts incl. real moe_v7 determinism and unload
   - **Retries:** `0/3`
 
-- [ ] **JC-032:** Implement `RepresentationExtractor` with `last|mean|all|slice` position strategies, layer
+- [x] **JC-032:** Implement `RepresentationExtractor` with `last|mean|all|slice` position strategies, layer
   validation, non-finite rejection and sequence-length caps.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-031`
@@ -334,9 +350,10 @@ documented in code and in the report path.
   - **Target Files:** `src/john_connor/instrumentation/positions.py`, `instrumentation/extractor.py`,
     `tests/unit/test_repr_capture.py`, `tests/contract/test_extractor_contract.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_repr_capture.py tests/contract/test_extractor_contract.py -q`
+  - **Evidence:** extractor strategies and AC-10 real capture [1,11,64]
   - **Retries:** `0/3`
 
-- [ ] **JC-033:** Implement representation persistence: stats computation, artifact write through the store,
+- [x] **JC-033:** Implement representation persistence: stats computation, artifact write through the store,
   registry linkage, and the `POST /latent/capture` / `GET /latent/{id}` endpoints.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-032`
@@ -344,9 +361,10 @@ documented in code and in the report path.
   - **Target Files:** `src/john_connor/representations/entity.py`, `api/routes/latent.py`,
     `api/schemas/latent.py`, `tests/integration/api/test_latent_api.py`
   - **Verification:** `scripts/py -m pytest tests/integration/api/test_latent_api.py -q`
+  - **Evidence:** 51 latent service/API tests incl. real slow capture
   - **Retries:** `0/3`
 
-- [ ] **JC-034:** Implement the representation similarity service (pairwise CKA/SVCCA/CCA over registered
+- [x] **JC-034:** Implement the representation similarity service (pairwise CKA/SVCCA/CCA over registered
   models) and the latent explorer projection endpoint, with contract tests.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-033, JC-022`
@@ -354,6 +372,7 @@ documented in code and in the report path.
   - **Target Files:** `src/john_connor/representations/similarity.py`,
     `tests/integration/test_similarity_service.py`
   - **Verification:** `scripts/py -m pytest tests/integration/test_similarity_service.py -q`
+  - **Evidence:** similarity reports and latent endpoints
   - **Retries:** `0/3`
 
 ---
@@ -363,7 +382,7 @@ documented in code and in the report path.
 **Gate:** all five adapter types load from signed manifests only; the parameter budget is a schema
 constraint; drift and dimension mismatches are rejected before any write.
 
-- [ ] **JC-040:** Implement the adapter entity, signed manifest, and safetensors-backed store with fingerprint
+- [x] **JC-040:** Implement the adapter entity, signed manifest, and safetensors-backed store with fingerprint
   binding (`src_model_fingerprint`, `dst_model_fingerprint`).
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-016, JC-014`
@@ -371,9 +390,10 @@ constraint; drift and dimension mismatches are rejected before any write.
   - **Target Files:** `src/john_connor/adapters/entity.py`, `adapters/store.py`, `adapters/base.py`,
     `tests/unit/test_adapter_store.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_adapter_store.py -q`
+  - **Evidence:** 30 signed adapter store tests; fingerprint drift and budget
   - **Retries:** `0/3`
 
-- [ ] **JC-041:** Implement `identity`, `affine` and `orthogonal` adapters with closed-form fitting (least
+- [x] **JC-041:** Implement `identity`, `affine` and `orthogonal` adapters with closed-form fitting (least
   squares / SVD Procrustes) and held-out evaluation.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-040`
@@ -381,9 +401,10 @@ constraint; drift and dimension mismatches are rejected before any write.
   - **Target Files:** `src/john_connor/adapters/affine.py`, `src/john_connor/latent_mapping/fitting.py`,
     `tests/unit/test_adapter_procrustes.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_adapter_procrustes.py -q`
+  - **Evidence:** affine/orthogonal recovery; AC-16
   - **Retries:** `0/3`
 
-- [ ] **JC-042:** Implement `cca_projection` and `mlp_shallow` adapters with the 200,000-parameter budget
+- [x] **JC-042:** Implement `cca_projection` and `mlp_shallow` adapters with the 200,000-parameter budget
   enforced at construction (before training) and CPU training within budget.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-041`
@@ -391,9 +412,10 @@ constraint; drift and dimension mismatches are rejected before any write.
   - **Target Files:** `src/john_connor/adapters/cca_projection.py`, `adapters/mlp_shallow.py`,
     `adapters/budget.py`, `tests/unit/test_adapter_mlp.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_adapter_mlp.py -q`
+  - **Evidence:** CCA/MLP fitting with 200k budget enforced pre-training; AC-18
   - **Retries:** `0/3`
 
-- [ ] **JC-043:** Implement mapping evaluation and selection: held-out `R^2`, reconstruction MSE, cosine
+- [x] **JC-043:** Implement mapping evaluation and selection: held-out `R^2`, reconstruction MSE, cosine
   alignment, identity comparison, and the `NO_GAIN` verdict that blocks activation.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-042, JC-024`
@@ -401,9 +423,10 @@ constraint; drift and dimension mismatches are rejected before any write.
   - **Target Files:** `src/john_connor/latent_mapping/evaluation.py`, `latent_mapping/selection.py`,
     `tests/unit/test_adapter_selection.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_adapter_selection.py -q`
+  - **Evidence:** held-out R2 and NO_GAIN selection gate
   - **Retries:** `0/3`
 
-- [ ] **JC-044:** Implement the adapter contract test suite, the operator activation gate, and the
+- [x] **JC-044:** Implement the adapter contract test suite, the operator activation gate, and the
   compatibility/fingerprint-drift rejection path.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-043`
@@ -411,6 +434,7 @@ constraint; drift and dimension mismatches are rejected before any write.
   - **Target Files:** `tests/contract/test_adapter_contract.py`, `src/john_connor/api/routes/adapters.py`,
     `tests/integration/test_compatibility.py`
   - **Verification:** `scripts/py -m pytest tests/contract/test_adapter_contract.py tests/integration/test_compatibility.py -q`
+  - **Evidence:** compatibility API and adapter activation gate tests
   - **Retries:** `0/3`
 
 ---
@@ -420,25 +444,27 @@ constraint; drift and dimension mismatches are rejected before any write.
 **Gate:** SPS-1/ByteCorp-1/Perturb-1 generate deterministically with recorded hashes; all six baselines run
 in the same split; the decoder reports rank lists, CIs and ECE.
 
-- [ ] **JC-050:** Implement the dataset generators (D1 `SPS-1`, D2 `ByteCorp-1`, D3 `Perturb-1`) with
+- [x] **JC-050:** Implement the dataset generators (D1 `SPS-1`, D2 `ByteCorp-1`, D3 `Perturb-1`) with
   fixed-length 12-byte items, family definitions, instance- and family-disjoint splits, and `dataset_hash`.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-030`
   - **Spec Ref:** `RESEARCH_PROTOCOL.md §6 (D1, D2, D3), §5`
   - **Target Files:** `src/john_connor/benchmarks/datasets.py`, `tests/unit/test_datasets.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_datasets.py -q`
+  - **Evidence:** SPS-1/ByteCorp-1/Perturb-1 deterministic hashes and splits
   - **Retries:** `0/3`
 
-- [ ] **JC-051:** Implement baselines B1-B6: random-init model control, byte 3-gram naive Bayes, dimension
+- [x] **JC-051:** Implement baselines B1-B6: random-init model control, byte 3-gram naive Bayes, dimension
   permutation, identity mapping, nearest-centroid, and shuffled labels.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-050, JC-031`
   - **Spec Ref:** `RESEARCH_PROTOCOL.md §8`
   - **Target Files:** `src/john_connor/benchmarks/baselines.py`, `tests/unit/test_baselines.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_baselines.py -q`
+  - **Evidence:** B1-B6 baselines incl. real random-init control
   - **Retries:** `0/3`
 
-- [ ] **JC-052:** Implement the semantic decoder: ridge/linear probe, ranked top-k candidates, MRR, and the
+- [x] **JC-052:** Implement the semantic decoder: ridge/linear probe, ranked top-k candidates, MRR, and the
   calibration report with 10-bin ECE.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-051, JC-024`
@@ -446,9 +472,10 @@ in the same split; the decoder reports rank lists, CIs and ECE.
   - **Target Files:** `src/john_connor/decoding/probe.py`, `decoding/ranking.py`,
     `tests/unit/test_decoder_probe.py`, `tests/contract/test_decoder_contract.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_decoder_probe.py tests/contract/test_decoder_contract.py -q`
+  - **Evidence:** probe top-k/MRR/ECE and shuffled-label control; AC-20
   - **Retries:** `0/3`
 
-- [ ] **JC-053:** Implement the benchmark suite orchestration: run all baselines in the same split/seed,
+- [x] **JC-053:** Implement the benchmark suite orchestration: run all baselines in the same split/seed,
   compute M-01..M-17 with bootstrap CIs, and emit the metric JSON.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-052, JC-043`
@@ -456,9 +483,10 @@ in the same split; the decoder reports rank lists, CIs and ECE.
   - **Target Files:** `src/john_connor/benchmarks/suite.py`, `benchmarks/report.py`,
     `tests/integration/test_benchmark_suite.py`
   - **Verification:** `scripts/py -m pytest tests/integration/test_benchmark_suite.py -q`
+  - **Evidence:** benchmark suite, CIs and H3 verdict; AC-19
   - **Retries:** `0/3`
 
-- [ ] **JC-054:** Implement SVG figure data generation (bar chart, CKA heatmap, reliability plot) with no
+- [x] **JC-054:** Implement SVG figure data generation (bar chart, CKA heatmap, reliability plot) with no
   plotting library, plus the benchmark endpoints.
   - **Owner:** `@builder` -> `@ui-artisan` -> `@qa-verifier`
   - **Depends On:** `JC-053`
@@ -466,6 +494,7 @@ in the same split; the decoder reports rank lists, CIs and ECE.
   - **Target Files:** `src/john_connor/benchmarks/report.py`, `api/routes/benchmarks.py`,
     `tests/unit/test_svg_figures.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_svg_figures.py tests/integration/api/test_benchmarks_api.py -q`
+  - **Evidence:** native SVG figures and benchmark job API
   - **Retries:** `0/3`
 
 ---
@@ -475,16 +504,17 @@ in the same split; the decoder reports rank lists, CIs and ECE.
 **Gate:** canonical bytes are invariant; every envelope passes structure -> freshness -> integrity ->
 signature in that order; no tensor is touched before verification; the audit chain links.
 
-- [ ] **JC-060:** Implement canonical JSON (RFC 8785 semantics, sorted keys, UTF-8) with the float ban in
+- [x] **JC-060:** Implement canonical JSON (RFC 8785 semantics, sorted keys, UTF-8) with the float ban in
   identity-bearing fields and quantized statistics.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-005`
   - **Spec Ref:** `SPEC.md §3.7 (REQ-28), AC-21`, `SECURITY_MODEL.md §8`
   - **Target Files:** `src/john_connor/protocol/canonical.py`, `tests/unit/test_canonical_json.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_canonical_json.py -q`
+  - **Evidence:** canonical JSON float ban and order invariance; AC-21
   - **Retries:** `0/3`
 
-- [ ] **JC-061:** Implement the `JCLPEnvelope` v1 model, validation rules, and the stable rejection code
+- [x] **JC-061:** Implement the `JCLPEnvelope` v1 model, validation rules, and the stable rejection code
   catalogue.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-060`
@@ -492,9 +522,10 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Target Files:** `src/john_connor/protocol/envelope.py`, `protocol/codes.py`,
     `tests/unit/test_jclp_envelope.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_jclp_envelope.py -q`
+  - **Evidence:** envelope schema validation and rejection codes; AC-24
   - **Retries:** `0/3`
 
-- [ ] **JC-062:** Implement Ed25519 signing/verification, the key registry (public keys as
+- [x] **JC-062:** Implement Ed25519 signing/verification, the key registry (public keys as
   `artifacts(kind='public_key')`), key id derivation, and `jc keys init|list`.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-061`
@@ -502,9 +533,10 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Target Files:** `src/john_connor/protocol/signing.py`, `cli/commands/keys.py`,
     `tests/unit/test_crypto.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_crypto.py -q`
+  - **Evidence:** Ed25519 signing, key registry and CLI keys; AC-22
   - **Retries:** `0/3`
 
-- [ ] **JC-063:** Implement the nonce cache and freshness window (unique nonce, +/- 300 s, TTL <= 900 s) with
+- [x] **JC-063:** Implement the nonce cache and freshness window (unique nonce, +/- 300 s, TTL <= 900 s) with
   the replay rejection path.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-062`
@@ -512,9 +544,10 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Target Files:** `src/john_connor/protocol/nonce.py`, `tests/unit/test_jclp_nonce.py`,
     `tests/unit/test_jclp_replay.py`
   - **Verification:** `scripts/py -m pytest tests/unit/test_jclp_nonce.py tests/unit/test_jclp_replay.py -q`
+  - **Evidence:** nonce cache, freshness and replay rejection; AC-23
   - **Retries:** `0/3`
 
-- [ ] **JC-064:** Implement `LocalTransport` and the outbound pipeline (capture -> adapt -> persist -> envelope
+- [x] **JC-064:** Implement `LocalTransport` and the outbound pipeline (capture -> adapt -> persist -> envelope
   -> canonicalize -> sign -> persist message -> send) with the message endpoints.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-063, JC-043`
@@ -522,15 +555,17 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Target Files:** `src/john_connor/protocol/transport.py`, `api/routes/protocol.py`,
     `tests/contract/test_transport_contract.py`
   - **Verification:** `scripts/py -m pytest tests/contract/test_transport_contract.py -q`
+  - **Evidence:** signed local transport with atomic persistence
   - **Retries:** `0/3`
 
-- [ ] **JC-065:** Implement the protocol integration test: full A -> B pipeline with audit chain linkage, plus
+- [x] **JC-065:** Implement the protocol integration test: full A -> B pipeline with audit chain linkage, plus
   Hypothesis properties (no two accepted envelopes share a nonce; canonical bytes are order-invariant).
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-064`
   - **Spec Ref:** `SPEC.md AC-25`, `RESEARCH_PROTOCOL.md §4 (H6)`
   - **Target Files:** `tests/integration/test_protocol_pipeline.py`, `tests/property/test_property_jclp.py`
   - **Verification:** `scripts/py -m pytest tests/integration/test_protocol_pipeline.py tests/property/test_property_jclp.py -q`
+  - **Evidence:** full A->B pipeline, audit linkage and replay properties; AC-25
   - **Retries:** `0/3`
 
 ---
@@ -544,7 +579,7 @@ signature in that order; no tensor is touched before verification; the audit cha
 > 4. The layering rule is provable: `defense/` imports no module from `decoding/` or `latent_mapping/`.
 > Starting any defense task earlier is a protocol violation; report it to `@architect`.
 
-- [ ] **JC-070:** Implement `IntegrityVerifier` with the immutable verification order (structure ->
+- [~] **JC-070:** Implement `IntegrityVerifier` with the immutable verification order (structure ->
   freshness -> integrity -> signature), pre-tensor guarantees, and one event per failure.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-065`
@@ -554,7 +589,7 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Verification:** `scripts/py -m pytest tests/contract/test_verifier_contract.py tests/unit/test_verifier_order.py -q`
   - **Retries:** `0/3`
 
-- [ ] **JC-071:** Implement security events and the append-only audit hash chain with triggers, plus the
+- [~] **JC-071:** Implement security events and the append-only audit hash chain with triggers, plus the
   offline chain verifier naming the first invalid `seq`.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-070`
@@ -564,7 +599,7 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Verification:** `scripts/py -m pytest tests/unit/test_audit_chain.py -q`
   - **Retries:** `0/3`
 
-- [ ] **JC-072:** Implement the anomaly detector: five bounded features with attribution, reference model
+- [~] **JC-072:** Implement the anomaly detector: five bounded features with attribution, reference model
   fitting, `target_fpr` threshold calibration, and non-finite rejection.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-071, JC-024`
@@ -575,7 +610,7 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Verification:** `scripts/py -m pytest tests/unit/test_anomaly_detector.py tests/contract/test_anomaly_contract.py tests/security/test_representation_manipulation.py -q`
   - **Retries:** `0/3`
 
-- [ ] **JC-073:** Implement trust scoring and state transitions with decay, violation thresholds, quarantine,
+- [~] **JC-073:** Implement trust scoring and state transitions with decay, violation thresholds, quarantine,
   and audited transitions.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-071`
@@ -585,7 +620,7 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Verification:** `scripts/py -m pytest tests/unit/test_trust_scoring.py -q`
   - **Retries:** `0/3`
 
-- [ ] **JC-074:** Implement the deny-by-default policy engine, declarative rule matching with priority and
+- [~] **JC-074:** Implement the deny-by-default policy engine, declarative rule matching with priority and
   tie-to-deny, the baseline deny-all rule set, and decision explanations.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-073`
