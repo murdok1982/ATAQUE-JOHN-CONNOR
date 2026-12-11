@@ -113,6 +113,7 @@ models/                          # registry manifests/notes only; weights stay r
 
 src/john_connor/
 ├── __init__.py
+├── bootstrap.py                  # explicit composition root (settings -> services), no globals
 ├── version.py                    # single source of version + manifest_version
 ├── config/
 │   ├── __init__.py
@@ -188,6 +189,7 @@ src/john_connor/
 │   └── pipeline.py               # inbound message evaluation orchestration
 ├── provenance/
 │   ├── __init__.py
+│   ├── keys.py                   # Ed25519 key material on the POSIX data root (0600), fingerprints
 │   ├── manifest.py               # signed provenance manifest (model/adapter/dataset)
 │   ├── verify.py                 # manifest verification, provenance status derivation
 │   └── status.py                 # EXPERIMENTAL | DECLARED | VERIFIED | UNKNOWN
