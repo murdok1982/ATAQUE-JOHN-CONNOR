@@ -157,7 +157,9 @@ src/john_connor/
 │   ├── __init__.py
 │   ├── entity.py                 # AdapterRecord, AdapterManifest
 │   ├── base.py                   # RepresentationAdapter protocol + registry
-│   ├── affine.py                 # identity, affine, orthogonal
+│   ├── identity.py               # parameter-free identity adapter + array validation boundary
+│   ├── affine.py                 # closed-form affine (ridge least squares)
+│   ├── orthogonal.py             # SVD Procrustes orthogonal adapter
 │   ├── cca_projection.py         # dimension-reducing projection adapter
 │   ├── mlp_shallow.py            # 1-hidden-layer, parameter-budgeted
 │   ├── store.py                  # safetensors + signed manifest load/save
