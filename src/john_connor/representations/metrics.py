@@ -476,7 +476,17 @@ def _pca_from_matrix(matrix: FloatMatrix, n_components: int | None) -> PCAResult
     n_samples, n_features = matrix.shape
     mean: FloatVector = matrix.mean(axis=0)
     centered = matrix - mean
-    _, singular, right = np.linalg.svd(centered, full_matrices=False)
+    # Scale before LAPACK: subnormal operands (|x| ~ 1e-300) underflow during the SVD and raise a
+    # RuntimeWarning, while the spectrum is scale-equivariant. Dividing by the largest magnitude
+    # leaves the singular vectors unchanged and makes the ratios identical.
+    scale = float(np.max(np.abs(centered))) if centered.size else 0.0
+    if scale == 0.0 or not np.isfinite(scale):
+        raise ValidationFailure(
+            "PCA is undefined for a matrix with zero total variance",
+            {"field": "X", "n_samples": n_samples, "n_features": n_features},
+        )
+    _, singular_scaled, right = np.linalg.svd(centered / scale, full_matrices=False)
+    singular = singular_scaled * scale
     available = int(singular.size)
     if n_components is None:
         kept = available
@@ -631,7 +641,7 @@ def _whitening_matrix(covariance: FloatMatrix) -> FloatMatrix:
     """
     eigenvalues, eigenvectors = np.linalg.eigh(covariance)
     largest = float(eigenvalues[-1]) if eigenvalues.size else 0.0
-    if largest <= 0.0:
+    if largest <= 0.0:  # pragma: no cover - the caller rejects zero-variance blocks first
         raise ValidationFailure(
             "CCA whitening requires a covariance with positive variance",
             {"largest_eigenvalue": largest},
@@ -1337,7 +1347,8 @@ def kmeans(
 
     Assumptions:
         - ``X`` is a finite 2-D matrix with ``n >= 2`` rows; ``1 <= k <= n``;
-        - ``n_init >= 1``, ``max_iter >= 1``, ``tol >= 0`` (relative inertia improvement threshold);
+        - ``n_init >= 1``, ``max_iter >= 1``, ``tol >= 0`` (the restart stops once no centroid moves
+          more than ``tol`` in squared Euclidean distance);
         - empty clusters keep their previous centroid and are re-seeded by the next assignment, so
           the number of clusters is preserved without producing ``NaN``.
 
@@ -1347,7 +1358,7 @@ def kmeans(
         seed: Non-negative integer seed for the k-means++ initialization.
         n_init: Number of independent restarts.
         max_iter: Maximum Lloyd iterations per restart.
-        tol: Relative improvement in inertia below which a restart stops.
+        tol: Squared centroid-displacement threshold at which a restart stops (``0`` disables it).
 
     Returns:
         A :class:`KMeansResult` with canonical labels, centroids, inertia and the iteration trace.
