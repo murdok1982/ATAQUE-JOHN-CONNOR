@@ -171,6 +171,8 @@ def test_cca_rejects_invalid_regularization_and_components() -> None:
         cca(left, right, reg=-1e-6)
     with pytest.raises(ValidationFailure, match="reg"):
         cca(left, right, reg=float("inf"))
+    with pytest.raises(ValidationFailure, match="reg must be a number"):
+        cca(left, right, reg="1e-6")  # type: ignore[arg-type]
     with pytest.raises(ValidationFailure, match="n_components"):
         cca(left, right, n_components=4)
     with pytest.raises(ValidationFailure, match="n_components"):
