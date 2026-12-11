@@ -339,7 +339,7 @@ M7/M8 son **de disponibilidad de artefactos**, no de diseño, y no se simulan co
 
 | Documento | Contenido |
 | :--- | :--- |
-| [`SPEC.md`](.factory/SPEC.md) | Alcance, 47 requisitos, 35 criterios de aceptación |
+| [`SPEC.md`](.factory/SPEC.md) | Alcance, 50 requisitos, 35 criterios de aceptación |
 | [`ARCHITECTURE.md`](.factory/ARCHITECTURE.md) | Capas, interfaces, esquema SQLite, API, design system |
 | [`SECURITY_MODEL.md`](.factory/SECURITY_MODEL.md) | Activos, STRIDE/ATLAS, amenazas y mitigaciones |
 | [`RESEARCH_PROTOCOL.md`](.factory/RESEARCH_PROTOCOL.md) | Hipótesis, métricas, baselines, refutación |

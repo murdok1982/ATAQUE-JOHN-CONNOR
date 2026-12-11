@@ -233,9 +233,10 @@ researcher's authorization and its result is recorded above.
 
 ## 5. FINAL RELEASE SIGN-OFF
 
-- **All `CRITICAL` findings resolved & verified:** `NO` (no audit executed)
-- **All `HIGH` findings resolved & verified:** `NO` (no audit executed)
-- **Ready for Production Delivery:** `BLOCKED`
+- **All `CRITICAL` findings resolved & verified:** `YES` (0 open)
+- **All `HIGH` findings resolved & verified:** `YES` (VULN-001 fixed and re-audited)
+- **MILESTONE 0 gate:** `PASS` at commit `99f6204` — 192 tests, offline suite, static analysis and dependency audit clean
+- **Ready for Production Delivery:** `BLOCKED` — the defense engine, JCLP implementation, scientific modules and the 95% security-coverage target are not implemented yet. This is unimplemented scope, not an open finding.
 
 **Sign-off conditions (all mandatory):**
 
@@ -246,6 +247,6 @@ researcher's authorization and its result is recorded above.
 5. Accepted-risk register reviewed and copied into the release notes.
 6. `@redteam-auditor` and `@qa-verifier` both record a verdict; a single agent cannot self-approve.
 
-- **Signed off by:** `(pending)` - `@redteam-auditor`
-- **Verified by:** `(pending)` - `@qa-verifier`
-- **Date / iteration:** `(pending)`
+- **Signed off by:** `(pending)` - `@redteam-auditor` (final release audit scheduled for M6/M10)
+- **Verified by:** `@qa-verifier` - MILESTONE 0 gate PASS
+- **Date / iteration:** 2026-12-11 / Iteration 0 (commit `99f6204`)
