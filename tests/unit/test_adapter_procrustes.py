@@ -249,3 +249,61 @@ def test_fit_adapter_never_uses_test_rows_for_parameter_estimation() -> None:
     assert np.array_equal(first.bias, second.bias)
     assert first_report.r2_train == pytest.approx(second_report.r2_train)
     assert first_report.r2_test != pytest.approx(second_report.r2_test)
+
+
+def test_parameterised_families_require_an_exact_array_layout() -> None:
+    """The store's factories own their layout: missing, extra or wrongly shaped tensors fail."""
+    weight = np.zeros((3, 2), dtype=np.float32)
+    bias = np.zeros(2, dtype=np.float32)
+    affine = AffineAdapter.from_arrays({"weight": weight, "bias": bias}, src_dim=3, dst_dim=2)
+    assert affine.parameter_count == 8
+    assert affine.transform(np.ones((2, 3))).shape == (2, 2)
+
+    with pytest.raises(ValidationFailure):
+        AffineAdapter.from_arrays({"weight": weight}, src_dim=3, dst_dim=2)
+    with pytest.raises(ValidationFailure):
+        AffineAdapter.from_arrays(
+            {"weight": weight, "bias": bias, "scale": np.ones(1, dtype=np.float32)},
+            src_dim=3,
+            dst_dim=2,
+        )
+    with pytest.raises(CompatibilityError):
+        AffineAdapter(
+            src_dim=3,
+            dst_dim=2,
+            weight=np.zeros((3, 4), dtype=np.float32),
+            bias=bias,
+        )
+    with pytest.raises(ValidationFailure):
+        AffineAdapter(src_dim=3, dst_dim=2).transform(np.zeros((2, 3)))
+    with pytest.raises(ValidationFailure):
+        IdentityAdapter.from_arrays(
+            {"weight": np.ones((2, 2), dtype=np.float32)},
+            src_dim=2,
+            dst_dim=2,
+        )
+
+
+def test_orthogonal_from_arrays_requires_a_square_operator() -> None:
+    """A stored orthogonal operator is accepted verbatim and the layout is closed."""
+    rotation = _orthogonal(3, SEED + 6, proper=True).astype(np.float32)
+    adapter = OrthogonalAdapter.from_arrays({"weight": rotation}, src_dim=3, dst_dim=3)
+    assert np.allclose(adapter.weight, rotation, atol=1e-7)
+    assert adapter.parameter_count == 9
+    assert set(adapter.to_arrays()) == {"weight"}
+
+    with pytest.raises(ValidationFailure):
+        OrthogonalAdapter.from_arrays(
+            {"weight": rotation, "scale": np.ones(1, dtype=np.float32)},
+            src_dim=3,
+            dst_dim=3,
+        )
+    translated = OrthogonalAdapter.from_arrays(
+        {"weight": rotation, "bias": np.zeros(3, dtype=np.float32)},
+        src_dim=3,
+        dst_dim=3,
+    )
+    assert translated.with_translation is True
+    assert translated.parameter_count == 12
+    with pytest.raises(ValidationFailure):
+        OrthogonalAdapter(src_dim=3, dst_dim=3, with_translation=True, weight=rotation)
