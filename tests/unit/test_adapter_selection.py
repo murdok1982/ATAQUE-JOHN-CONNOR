@@ -18,15 +18,23 @@ import pytest
 
 from john_connor.adapters.affine import AffineAdapter
 from john_connor.adapters.identity import IdentityAdapter
-from john_connor.core.errors import ValidationFailure
+from john_connor.core.errors import CompatibilityError, ValidationFailure
 from john_connor.latent_mapping import (
     NO_GAIN,
     REASON_ALL_STALE,
     REASON_BEST,
     REASON_NO_CANDIDATES,
+    EvaluationReport,
     SelectionCandidate,
+    adapter_prediction,
     assert_activatable,
+    baseline_delta,
+    cosine_alignment,
+    evaluate_adapter,
     fit_adapter,
+    held_out_split,
+    r2,
+    reconstruction_mse,
     select_adapter,
 )
 
@@ -202,3 +210,70 @@ def test_identity_adapter_is_never_activatable_even_when_ranked_first() -> None:
     result = select_adapter([SelectionCandidate(adapter=adapter, report=report)])
     assert result.reason == NO_GAIN
     assert result.activatable is False
+
+
+def test_evaluation_reports_held_out_metrics_against_identity() -> None:
+    """Every metric is computed on data outside the fit and anchored to B4."""
+    rng = np.random.default_rng(SEED + 4)
+    source = rng.standard_normal((180, 5))
+    mixing = rng.standard_normal((5, 5))
+    target = source @ mixing + 0.02 * rng.standard_normal((180, 5))
+    adapter, _ = fit_adapter("affine", source, target, seed=SEED)
+    train_index, test_index = held_out_split(180, 0.2, SEED)
+    assert train_index.size + test_index.size == 180
+
+    held_out_source = source[test_index]
+    held_out_target = target[test_index]
+    evaluation = evaluate_adapter(adapter, held_out_source, held_out_target)
+
+    assert isinstance(evaluation, EvaluationReport)
+    assert evaluation.n_samples == test_index.size
+    assert evaluation.r2 > 0.95
+    assert evaluation.mse >= 0.0
+    assert -1.0 <= evaluation.cosine <= 1.0
+    assert evaluation.baseline_applicable is True
+    assert evaluation.baseline_delta == pytest.approx(
+        evaluation.r2 - evaluation.baseline_identity_r2
+    )
+    assert baseline_delta(adapter, held_out_source, held_out_target) == pytest.approx(
+        evaluation.baseline_delta
+    )
+
+    prediction = adapter.transform(held_out_source)
+    assert r2(prediction, held_out_target) == pytest.approx(evaluation.r2)
+    assert reconstruction_mse(prediction, held_out_target) == pytest.approx(evaluation.mse)
+    assert cosine_alignment(prediction, held_out_target) == pytest.approx(evaluation.cosine)
+    assert evaluation.to_dict()["baseline_applicable"] is True
+
+
+def test_evaluation_marks_b4_not_applicable_and_rejects_prediction_width() -> None:
+    """A cross-width map is scored against the mean predictor; a width clash is an error."""
+    rng = np.random.default_rng(SEED + 5)
+    source = rng.standard_normal((150, 6))
+    mixing = rng.standard_normal((6, 3))
+    target = source @ mixing
+    adapter, _ = fit_adapter("affine", source, target, seed=SEED)
+
+    evaluation = evaluate_adapter(adapter, source, target)
+    assert evaluation.baseline_identity_r2 is None
+    assert evaluation.baseline_applicable is False
+    assert evaluation.baseline_delta == pytest.approx(evaluation.r2)
+
+    with pytest.raises(CompatibilityError) as mismatch:
+        evaluate_adapter(adapter, source, target[:, :2])
+    assert mismatch.value.details["reason"] == "DIM_MISMATCH"
+
+    cca_adapter, _ = fit_adapter(
+        "cca_projection",
+        source,
+        target,
+        seed=SEED,
+    )
+    assert adapter_prediction(cca_adapter, source).shape == target.shape
+    assert cca_adapter.transform(source).shape[1] == cca_adapter.projection_dim
+
+
+def test_activation_gate_rejects_a_non_result_value() -> None:
+    """The gate validates its input type instead of trusting duck typing."""
+    with pytest.raises(ValidationFailure):
+        assert_activatable("not-a-selection-result")  # type: ignore[arg-type]
