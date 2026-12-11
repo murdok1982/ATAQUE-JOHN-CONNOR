@@ -1,0 +1,135 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "john-connor"
+version = "0.1.0"
+description = "ATAQUE JOHN CONNOR — local research platform for latent AI communication and defense"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "LicenseRef-Proprietary-Research" }
+authors = [{ name = "Gustavo Lobato Clara (MuRDoK)" }]
+keywords = ["latent-representations", "ai-security", "interpretability", "research", "offline"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Science/Research",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Security",
+]
+dependencies = [
+  "torch==2.15.0",
+  "transformers==5.25.0",
+  "safetensors==0.8.0",
+  "numpy==2.5.5",
+  "scipy==1.18.1",
+  "fastapi==0.166.0",
+  "pydantic==2.14.4",
+  "pydantic-settings==2.16.4",
+  "uvicorn==0.56.0",
+  "sqlalchemy==2.1.8",
+  "cryptography==50.0.2",
+  "python-multipart==0.0.34",
+  "httpx==0.29.0",
+]
+
+[dependency-groups]
+dev = [
+  "editables==0.6",
+  "hatchling==1.33.0",
+  "pytest==9.2.0",
+  "pytest-cov==7.1.0",
+  "hypothesis==6.170.40",
+  "mypy==2.4.1",
+  "ruff==0.17.6",
+  "bandit==1.9.4",
+  "pip-audit==2.10.1",
+]
+
+[tool.uv]
+# Hard offline contract: resolution and installation may only use the local uv cache.
+offline = true
+package = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/john_connor"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+extend-exclude = ["dashboard", "artifacts", ".factory", "assets", "tools"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "DTZ", "T20", "PT", "SIM", "RUF", "S", "PL"]
+ignore = [
+  "PLR0913", # constructor/factory signatures are allowed to be explicit
+  "S101",    # asserts are used by tests
+  "B008",    # FastAPI Depends() in defaults is the documented pattern
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "PLR2004", "T20", "PLC0415"]
+"scripts/**" = ["T20"]
+"scripts/build_media_assets.py" = ["T20", "E501", "PLC0415", "S603"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["john_connor"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+warn_redundant_casts = true
+disallow_untyped_defs = true
+disallow_any_generics = true
+no_implicit_reexport = true
+show_error_codes = true
+exclude = ["dashboard/", "artifacts/"]
+
+[[tool.mypy.overrides]]
+module = ["torch.*", "transformers.*", "safetensors.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["tests"]
+addopts = "-q --strict-markers --strict-config"
+filterwarnings = ["error", "ignore::DeprecationWarning:transformers.*"]
+markers = [
+  "unit: pure logic tests",
+  "factory: spec-driven-development contract tests",
+  "contract: interface and schema contract tests",
+  "integration: cross-module tests",
+  "api: local FastAPI endpoint tests",
+  "security: adversarial and defensive tests",
+  "property: property-based tests (Hypothesis)",
+  "offline: network-isolation tests",
+  "reproducibility: determinism and manifest tests",
+  "performance: resource and throughput tests",
+  "regression: fixed-defect regression tests",
+  "e2e: end-to-end laboratory flows",
+  "acceptance: acceptance criteria AC-XX evidence",
+  "slow: tests that load models",
+  "posix_only: tests requiring POSIX semantics",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["john_connor"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = true
+exclude_lines = [
+  "pragma: no cover",
+  "if TYPE_CHECKING:",
+  "raise NotImplementedError",
+]
+
+[tool.bandit]
+exclude_dirs = ["tests", "dashboard", "artifacts", ".venv"]
