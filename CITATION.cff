@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this platform or its report, please cite it as below."
+title: "ATAQUE JOHN CONNOR — Beyond the Prompt: Latent AI Communication and Neural State Integrity"
+version: 0.1.0
+date-released: 2026-12-11
+type: report
+authors:
+  - family-names: Lobato Clara
+    given-names: Gustavo
+    alias: MuRDoK
+    affiliation: Independent professional scientific research
+abstract: >-
+  Offline-first research platform for studying whether internal representations of AI models can
+  carry semantic information between models under controlled conditions, together with an
+  independent defense engine for provenance, integrity, anomaly detection, trust, external policy
+  and forensic evidence (JCLP / Neural State Integrity).
+keywords:
+  - latent representations
+  - AI security
+  - interpretability
+  - neural state integrity
+  - reproducible research
+  - offline-first
+license: LicenseRef-Proprietary-Research
+repository-code: "https://github.com/murdok1982/ATAQUE-JOHN-CONNOR"
+url: "https://github.com/murdok1982/ATAQUE-JOHN-CONNOR"
