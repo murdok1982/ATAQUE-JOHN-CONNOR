@@ -18,7 +18,19 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from john_connor.core.errors import ValidationFailure
+from john_connor.core.errors import ResourceLimitError, ValidationFailure
+from john_connor.representations.algebra import (
+    as_float_matrix,
+    as_float_vector,
+    center,
+    cosine_similarity,
+    cosine_similarity_matrix,
+    euclidean_distance,
+    gram_matrix,
+    l2_normalize,
+    pairwise_euclidean,
+    row_norms,
+)
 from john_connor.representations.metrics import PCAResult, pca, principal_angles
 
 pytestmark = pytest.mark.unit
@@ -250,3 +262,196 @@ def test_pca_result_is_frozen() -> None:
 
     with pytest.raises(AttributeError):
         result.components = np.zeros((2, 4))  # type: ignore[misc]
+
+
+# ---------------------------------------------------------------------------------------------
+# Linear-algebra primitives (JC-020). They live in the same task and module group as PCA, so their
+# contract is pinned here: every estimator above consumes *validated* float64 matrices, and this
+# section proves that the validation boundary and the primitives behave as documented.
+# ---------------------------------------------------------------------------------------------
+
+
+def test_algebra_matrix_validation_returns_an_owned_float64_copy() -> None:
+    """A validated matrix is a fresh float64 allocation; the caller's array cannot alias it."""
+    source = np.arange(12, dtype=np.int32).reshape(4, 3)
+    matrix = as_float_matrix(source, name="X")
+
+    assert matrix.dtype == np.float64
+    assert matrix.shape == (4, 3)
+    assert not np.shares_memory(matrix, source)
+
+    matrix[0, 0] = 99.0
+    assert source[0, 0] == 0
+    source[1, 1] = -7
+    assert matrix[1, 1] == 4.0
+
+
+def test_algebra_matrix_rejects_invalid_shapes_and_values() -> None:
+    """Rank, row count, column count, finiteness, convertibility and size are all enforced."""
+    with pytest.raises(ValidationFailure, match="two-dimensional"):
+        as_float_matrix(np.arange(6, dtype=np.float64), name="X")
+    with pytest.raises(ValidationFailure, match="two-dimensional"):
+        as_float_matrix(np.zeros((2, 2, 2)), name="X")
+    with pytest.raises(ValidationFailure, match="at least 2 rows"):
+        as_float_matrix(np.zeros((1, 4)), name="X")
+    with pytest.raises(ValidationFailure, match="at least one column"):
+        as_float_matrix(np.zeros((3, 0)), name="X")
+    with pytest.raises(ValidationFailure, match="non-finite"):
+        as_float_matrix(np.array([[1.0, -np.inf], [0.0, 1.0]]), name="X")
+    with pytest.raises(ValidationFailure, match="cannot be converted"):
+        as_float_matrix([[1.0, 2.0], [3.0]], name="X")
+    with pytest.raises(ValidationFailure, match="cannot be converted"):
+        as_float_matrix([["a", "b"], ["c", "d"]], name="X")
+    with pytest.raises(ValidationFailure, match="real-valued"):
+        as_float_matrix(np.array([[1.0 + 2.0j, 0.0], [0.0, 1.0]]), name="X")
+    with pytest.raises(ResourceLimitError, match="element bound"):
+        as_float_matrix(np.zeros((2, 2)), name="X", max_elements=3)
+    with pytest.raises(ValidationFailure, match="max_elements"):
+        as_float_matrix(np.zeros((2, 2)), name="X", max_elements=0)
+
+
+def test_algebra_vector_validation() -> None:
+    """The vector gate mirrors the matrix gate for rank, emptiness, finiteness and size."""
+    vector = as_float_vector([1, 2, 3], name="a")
+    assert vector.dtype == np.float64
+    assert vector.shape == (3,)
+
+    with pytest.raises(ValidationFailure, match="one-dimensional"):
+        as_float_vector(np.zeros((2, 2)), name="a")
+    with pytest.raises(ValidationFailure, match="must not be empty"):
+        as_float_vector(np.array([], dtype=np.float64), name="a")
+    with pytest.raises(ValidationFailure, match="non-finite"):
+        as_float_vector([1.0, np.nan], name="a")
+    with pytest.raises(ResourceLimitError, match="element bound"):
+        as_float_vector([1.0, 2.0], name="a", max_elements=1)
+
+
+def test_algebra_center_removes_column_means() -> None:
+    """Centring subtracts the sample mean per feature and preserves the shape."""
+    data = np.array([[1.0, 10.0], [3.0, 14.0], [5.0, 18.0]])
+    centered = center(data)
+
+    assert centered.shape == data.shape
+    assert np.allclose(centered.mean(axis=0), 0.0, atol=1e-15)
+    assert np.allclose(centered, data - data.mean(axis=0), atol=0.0)
+    assert np.array_equal(data, np.array([[1.0, 10.0], [3.0, 14.0], [5.0, 18.0]]))
+
+
+def test_algebra_row_norms_and_l2_normalize() -> None:
+    """Row norms are analytic and normalisation leaves the origin untouched."""
+    data = np.array([[3.0, 4.0], [0.0, 0.0], [-1.0, 0.0]])
+
+    assert np.allclose(row_norms(data), np.array([5.0, 0.0, 1.0]), atol=0.0)
+
+    normalized = l2_normalize(data)
+    assert np.allclose(row_norms(normalized), np.array([1.0, 0.0, 1.0]), atol=1e-15)
+    assert np.array_equal(normalized[1], np.zeros(2)), "a zero row cannot be normalised"
+    assert np.allclose(normalized[0], np.array([0.6, 0.8]), atol=0.0)
+
+    with pytest.raises(ValidationFailure, match="eps"):
+        l2_normalize(data, eps=-1e-12)
+    with pytest.raises(ValidationFailure, match="eps"):
+        l2_normalize(data, eps=float("nan"))
+
+
+def test_algebra_cosine_similarity_matches_analytic_values() -> None:
+    """Cosine similarity is the normalized dot product, clipped to ``[-1, 1]``."""
+    assert cosine_similarity([1.0, 0.0], [1.0, 0.0]) == pytest.approx(1.0, abs=0.0)
+    assert cosine_similarity([1.0, 0.0], [-1.0, 0.0]) == pytest.approx(-1.0, abs=0.0)
+    assert cosine_similarity([1.0, 0.0], [0.0, 1.0]) == pytest.approx(0.0, abs=0.0)
+    assert cosine_similarity([3.0, 4.0], [6.0, 8.0]) == pytest.approx(1.0, abs=1e-15)
+    assert cosine_similarity([1e-11, 0.0], [1.0, 0.0]) == pytest.approx(1.0, abs=1e-15)
+
+    # The documented ``ZERO_NORM_EPS`` boundary: a vector numerically indistinguishable from the
+    # origin is rejected rather than amplified into a spurious direction.
+    with pytest.raises(ValidationFailure, match="zero vector"):
+        cosine_similarity([0.0, 0.0], [1.0, 0.0])
+    with pytest.raises(ValidationFailure, match="zero vector"):
+        cosine_similarity([1e-13, 0.0], [1.0, 0.0])
+    with pytest.raises(ValidationFailure, match="identical length"):
+        cosine_similarity([1.0, 0.0], [1.0, 0.0, 0.0])
+    with pytest.raises(ValidationFailure, match="one-dimensional"):
+        cosine_similarity(np.ones((2, 2)), np.ones((2, 2)))
+
+
+def test_algebra_cosine_similarity_matrix_matches_the_pairwise_loop() -> None:
+    """The vectorized matrix equals the per-pair definition, and zero rows are rejected."""
+    left = np.array([[1.0, 0.0], [1.0, 1.0], [-2.0, 0.0]])
+    right = np.array([[1.0, 0.0], [0.0, 1.0]])
+
+    matrix = cosine_similarity_matrix(left, right)
+    expected = np.array([[cosine_similarity(row, column) for column in right] for row in left])
+
+    assert matrix.shape == (3, 2)
+    assert np.allclose(matrix, expected, atol=1e-15)
+    assert np.all(matrix >= -1.0)
+    assert np.all(matrix <= 1.0)
+
+    with pytest.raises(ValidationFailure, match="zero row in X"):
+        cosine_similarity_matrix(np.array([[1.0, 0.0], [0.0, 0.0]]), right)
+    with pytest.raises(ValidationFailure, match="same feature dimension"):
+        cosine_similarity_matrix(left, np.ones((2, 3)))
+    with pytest.raises(ResourceLimitError, match="element bound"):
+        cosine_similarity_matrix(left, right, max_elements=5)
+
+
+def test_algebra_euclidean_distance_and_pairwise_matrix() -> None:
+    """Distances are exact on the analytic example and equal the per-pair loop when vectorized."""
+    assert euclidean_distance([0.0, 0.0], [3.0, 4.0]) == pytest.approx(5.0, abs=0.0)
+    assert euclidean_distance([1.0, 1.0], [1.0, 1.0]) == 0.0
+
+    left = np.array([[0.0, 0.0], [1.0, 1.0]])
+    right = np.array([[0.0, 0.0], [3.0, 4.0], [-1.0, 0.0]])
+    matrix = pairwise_euclidean(left, right)
+    expected = np.array([[euclidean_distance(row, column) for column in right] for row in left])
+    assert matrix.shape == (2, 3)
+    assert np.allclose(matrix, expected, atol=1e-15)
+
+    with pytest.raises(ValidationFailure, match="identical length"):
+        euclidean_distance([1.0, 2.0], [1.0, 2.0, 3.0])
+    with pytest.raises(ValidationFailure, match="same feature dimension"):
+        pairwise_euclidean(left, np.ones((3, 3)))
+    with pytest.raises(ResourceLimitError, match="element bound"):
+        pairwise_euclidean(left, right, max_elements=5)
+
+
+def test_algebra_pairwise_euclidean_processes_query_rows_in_blocks() -> None:
+    """A tall reference forces several row blocks; the result must equal the unblocked reference.
+
+    With ``reference_rows * features = 128,000`` and a ``4,194,304``-element working set the block
+    size is 32, so 40 query rows exercise the multi-block path instead of a single pass.
+    """
+    rng = np.random.default_rng(SEED)
+    left = rng.standard_normal((40, 64))
+    right = rng.standard_normal((2000, 64))
+
+    blocked = pairwise_euclidean(left, right)
+    reference = np.sqrt(
+        np.einsum(
+            "ijk,ijk->ij",
+            left[:, None, :] - right[None, :, :],
+            left[:, None, :] - right[None, :, :],
+        )
+    )
+
+    assert blocked.shape == (40, 2000)
+    assert np.allclose(blocked, reference, atol=1e-12)
+
+
+def test_algebra_gram_matrix_is_the_linear_kernel() -> None:
+    """The Gram matrix is ``X @ Y.T`` (or ``X @ X.T``) with no centring applied."""
+    left = np.array([[1.0, 2.0], [3.0, 4.0]])
+    right = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
+
+    cross = gram_matrix(left, right)
+    assert np.allclose(cross, left @ right.T, atol=0.0)
+    assert cross.shape == (2, 3)
+
+    square = gram_matrix(left)
+    assert np.allclose(square, left @ left.T, atol=0.0)
+    assert np.allclose(square, square.T, atol=0.0)
+
+    with pytest.raises(ValidationFailure, match="same feature dimension"):
+        gram_matrix(left, np.ones((3, 3)))
+    with pytest.raises(ResourceLimitError, match="element bound"):
+        gram_matrix(left, right, max_elements=5)
