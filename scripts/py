@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Run Python from the offline project environment (outside the exFAT volume).
+set -euo pipefail
+JC_VENV="${JC_VENV:-$HOME/.venvs/john-connor}"
+PY="$JC_VENV/bin/python"
+if [ ! -x "$PY" ]; then
+  echo "[jc] environment missing at $JC_VENV. Run scripts/bootstrap.sh" >&2
+  exit 1
+fi
+exec "$PY" "$@"

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# John Connor CLI entry point.
+set -euo pipefail
+exec "$(dirname "$0")/py" -m john_connor.cli "$@"
