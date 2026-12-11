@@ -191,6 +191,8 @@ def test_quantize_float_bounds_decimals() -> None:
         quantize_float(1.0, -1)
     with pytest.raises(ValidationFailure, match="decimals"):
         quantize_float(1.0, MAX_QUANTIZE_DECIMALS + 1)
+    with pytest.raises(ValidationFailure, match="decimals must be an integer"):
+        quantize_float(1.0, "6")  # type: ignore[arg-type]
     with pytest.raises(ValidationFailure, match="int or float"):
         quantize_float(True)  # type: ignore[arg-type]
     with pytest.raises(ValidationFailure, match="int or float"):
