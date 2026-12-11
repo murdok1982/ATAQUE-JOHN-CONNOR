@@ -15,6 +15,7 @@ No network, no GPU, no pickle: the only artifact format exercised is the one the
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -352,3 +353,74 @@ def test_registry_exposes_every_family_and_rejects_unknown_types() -> None:
     for adapter_type in FAMILY_DIMS:
         assert adapter_type in registry
     assert len(registry) == len(FAMILY_DIMS)
+
+
+def test_signed_manifest_survives_a_json_round_trip(store: AdapterStore, keypair: Keypair) -> None:
+    """A persisted manifest can be serialised and reparsed without invalidating its signature.
+
+    The signature covers :meth:`AdapterManifest.canonical_claims`, not the transport encoding, so
+    the API can store the manifest as a canonical JSON artifact and re-verify it later. This test
+    pins that property for the exact document shape the adapter endpoints persist.
+    """
+    adapter, report, _ = _fit(AdapterType.AFFINE)
+    manifest = _save(
+        store,
+        keypair,
+        adapter,
+        report,
+        src_model=source_model(6),
+        dst_model=destination_model(5),
+    )
+
+    document = json.dumps(manifest.model_dump(mode="json"), sort_keys=True)
+    restored = AdapterManifest.model_validate_json(document)
+
+    assert restored == manifest
+    assert restored.signature == manifest.signature
+
+    loaded, returned = _load(store, restored, keypair)
+    assert returned == manifest
+    assert loaded.adapter_type is AdapterType.AFFINE
+    assert loaded.src_dim == manifest.src_dim
+    assert loaded.dst_dim == manifest.dst_dim
+
+
+def test_every_family_signs_the_same_claim_set(store: AdapterStore, keypair: Keypair) -> None:
+    """The signature surface is identical across families and contains no float field.
+
+    A new adapter family must not silently widen or narrow the signed claims: an operator verifies
+    the same field set for every artifact it loads.
+    """
+    expected_claims = {
+        "version",
+        "name",
+        "adapter_type",
+        "src_model_id",
+        "dst_model_id",
+        "src_model_fingerprint",
+        "dst_model_fingerprint",
+        "src_dim",
+        "dst_dim",
+        "parameter_count",
+        "artifact_hash",
+        "created_at",
+        "code_version",
+        "signer_key_id",
+    }
+    for adapter_type, (src_dim, dst_dim) in FAMILY_DIMS.items():
+        adapter, report, _ = _fit(adapter_type)
+        manifest = _save(
+            store,
+            keypair,
+            adapter,
+            report,
+            src_model=source_model(src_dim),
+            dst_model=destination_model(dst_dim),
+            name=f"claims-{adapter_type.value.replace('_', '-')}",
+        )
+
+        claims = manifest.canonical_claims()
+        assert set(claims) == expected_claims, adapter_type
+        assert "signature" not in claims
+        for value in claims.values():
+            assert not isinstance(value, float), (adapter_type, value)
