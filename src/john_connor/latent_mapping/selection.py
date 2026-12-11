@@ -11,7 +11,7 @@ without the other:
    :func:`assert_activatable` refuses it, regardless of how good it looked relative to the other
    candidates. Using ``max(identity_r2, 0)`` prevents a *bad* identity map (negative ``R^2`` on
    unrelated data) from making a useless adapter look like a gain; the mean predictor is the
-   zero-information floor every adapters' ``R^2`` is already defined against.
+   zero-information floor every adapter's ``R^2`` is already defined against.
 
 ``tolerance`` defaults to ``0.0``: a tie with identity is not a gain. A candidate marked
 ``stale=True`` has invalidated evidence (for example a model fingerprint drift after fitting) and
