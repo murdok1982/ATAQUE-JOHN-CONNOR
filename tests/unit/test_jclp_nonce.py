@@ -71,6 +71,48 @@ def test_new_nonce_is_128_bits_of_lowercase_hex() -> None:
     assert new_nonce() != nonce
 
 
+def test_error_problem_documents_carry_the_wire_rejection_code() -> None:
+    cache = NonceCache()
+    _reserve(cache)
+
+    with pytest.raises(ReplayDetected) as excinfo:
+        _reserve(cache)
+
+    problem = excinfo.value.to_problem(request_id="req-1")
+    assert problem["details"]["rejection_code"] == "REPLAY_DETECTED"
+    assert problem["details"]["severity"] == "MEDIUM"
+    assert problem["status"] == 409
+
+
+def test_expired_error_problem_document_carries_the_wire_code() -> None:
+    with pytest.raises(EnvelopeExpired) as excinfo:
+        NonceCache().check_and_reserve(
+            NONCE,
+            issued_at=NOW - timedelta(seconds=2),
+            expires_at=NOW - timedelta(seconds=1),
+            now=NOW,
+        )
+
+    assert excinfo.value.to_problem()["details"]["rejection_code"] == "EXPIRED_ENVELOPE"
+
+
+def test_reservation_value_object_rejects_an_impossible_window() -> None:
+    with pytest.raises(ValidationFailure, match="expires_at"):
+        NonceReservation(
+            nonce=NONCE,
+            issued_at=NOW,
+            expires_at=NOW,
+            reserved_at=NOW,
+        )
+    with pytest.raises(ValidationFailure, match="nonce"):
+        NonceReservation(
+            nonce="bad",
+            issued_at=NOW,
+            expires_at=NOW + timedelta(seconds=1),
+            reserved_at=NOW,
+        )
+
+
 def test_first_reservation_is_accepted_and_second_is_a_replay() -> None:
     cache = NonceCache()
 
@@ -186,6 +228,50 @@ def test_hydration_ignores_expired_rows_and_pages_through_the_source(
 
     assert reservation.nonce == "f" * 32
     assert messages.calls == [(2, 0), (2, 2)]
+
+
+def test_hydration_rejects_a_malformed_persisted_nonce() -> None:
+    messages = _FakeMessages(
+        [
+            _StoredNonce(
+                nonce="not-a-nonce",
+                issued_at=NOW - timedelta(seconds=1),
+                expires_at=NOW + timedelta(seconds=60),
+            )
+        ]
+    )
+    cache = NonceCache(messages=messages)
+
+    with pytest.raises(ValidationFailure, match="nonce"):
+        _reserve(cache)
+
+
+def test_hydration_failure_does_not_mark_the_cache_as_loaded() -> None:
+    class _FlakyMessages(_FakeMessages):
+        def __init__(self) -> None:
+            super().__init__([])
+            self.failures = 1
+
+        def list(
+            self,
+            status: str | None = None,
+            limit: int = 50,
+            offset: int = 0,
+        ) -> tuple[list[_StoredNonce], int]:
+            if self.failures:
+                self.failures -= 1
+                raise RuntimeError("database temporarily unavailable")
+            return super().list(status=status, limit=limit, offset=offset)
+
+    messages = _FlakyMessages()
+    cache = NonceCache(messages=messages)
+
+    with pytest.raises(RuntimeError, match="temporarily unavailable"):
+        _reserve(cache)
+
+    # The first attempt failed closed; the second retries hydration instead of trusting an empty
+    # in-memory view, and only then reserves the nonce.
+    assert _reserve(cache).nonce == NONCE
 
 
 def test_concurrent_reservations_accept_exactly_one() -> None:
