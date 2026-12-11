@@ -1,0 +1,6 @@
+# Artifacts root
+
+Generated experiment outputs, reports and audit evidence are written here at runtime and are
+git-ignored. Nothing in this directory is a source of truth: the authoritative records are the
+experiment manifests and the hash-chained audit log stored in SQLite, from which artifacts can be
+re-verified.
