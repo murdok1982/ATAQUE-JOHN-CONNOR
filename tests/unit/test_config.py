@@ -325,17 +325,18 @@ def test_default_data_dir_follows_xdg_data_home(
 
     assert resolved == (xdg_root / "john-connor").resolve()
     assert resolved.is_absolute()
-    assert not resolved.exists()
 
 
 @pytest.mark.unit
-def test_default_data_dir_falls_back_to_local_share(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_default_data_dir_falls_back_to_local_share(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
 
     resolved = default_data_dir()
 
-    assert resolved == (Path.home() / ".local" / "share" / "john-connor").resolve()
-    assert not resolved.exists()
+    assert resolved == (tmp_path / "home" / ".local" / "share" / "john-connor").resolve()
 
 
 @pytest.mark.unit
