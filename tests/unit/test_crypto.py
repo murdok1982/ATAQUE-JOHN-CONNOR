@@ -24,6 +24,7 @@ from john_connor.core.errors import (
     ValidationFailure,
 )
 from john_connor.core.hashing import sha256_bytes
+from john_connor.protocol.canonical import canonical_json_bytes
 from john_connor.protocol.codes import RejectionCode
 from john_connor.protocol.envelope import JCLPEnvelope
 from john_connor.protocol.signing import (
@@ -185,6 +186,35 @@ def test_public_key_parsing_rejects_malformed_values(value: object) -> None:
         parse_public_key(value)  # type: ignore[arg-type]
 
 
+def test_public_key_parsing_rejects_broken_and_non_ed25519_pem() -> None:
+    with pytest.raises(ValidationFailure, match="could not be parsed"):
+        parse_public_key("-----BEGIN PUBLIC KEY-----\nnot-base64\n-----END PUBLIC KEY-----\n")
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    ecdsa_pem = (
+        ec.generate_private_key(ec.SECP256R1())
+        .public_key()
+        .public_bytes(
+            serialization.Encoding.PEM,
+            serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+    )
+    with pytest.raises(ValidationFailure, match="not an Ed25519 key"):
+        parse_public_key(ecdsa_pem)
+
+
+def test_public_key_pem_rejects_malformed_raw_keys() -> None:
+    with pytest.raises(ValidationFailure, match="public_raw"):
+        public_key_pem(b"short")
+
+
+def test_derive_key_id_rejects_non_bytes() -> None:
+    with pytest.raises(ValidationFailure, match="raw bytes"):
+        derive_key_id("not-bytes")  # type: ignore[arg-type]
+
+
 def test_signing_rejects_malformed_private_keys() -> None:
     with pytest.raises(ValidationFailure, match="private_raw"):
         sign_bytes(b"short", MESSAGE)
@@ -276,11 +306,40 @@ def test_verify_envelope_raises_only_for_malformed_inputs() -> None:
         verify_envelope("not-an-envelope", keypair.public_raw)  # type: ignore[arg-type]
     with pytest.raises(ValidationFailure, match="public_raw"):
         verify_envelope(_envelope(), b"short")
+    with pytest.raises(ValidationFailure, match="JCLPEnvelope"):
+        sign_envelope("not-an-envelope", keypair.private_raw)  # type: ignore[arg-type]
+
+
+def test_verify_envelope_fails_closed_when_claims_cannot_be_canonicalized() -> None:
+    keypair = generate_keypair()
+    signed = sign_envelope(_envelope(), keypair.private_raw)
+    # ``model_copy`` bypasses validation, so this simulates a hostile in-memory tamper that puts a
+    # float back into an identity-bearing position.
+    hostile = signed.model_copy(update={"metadata": {"trace": 1.5}})
+
+    result = verify_envelope(hostile, keypair.public_raw)
+
+    assert result.valid is False
+    assert result.digest_valid is False
+    assert result.signature_valid is False
+    assert result.reasons == (
+        RejectionCode.DIGEST_MISMATCH.value,
+        RejectionCode.SIGNATURE_INVALID.value,
+    )
 
 
 def test_signature_verification_result_enforces_its_invariant() -> None:
     with pytest.raises(ValidationFailure, match="valid verification"):
         SignatureVerification(valid=True, digest_valid=False, signature_valid=True)
+    with pytest.raises(ValidationFailure, match="booleans"):
+        SignatureVerification(valid=1, digest_valid=True, signature_valid=True)  # type: ignore[arg-type]
+    with pytest.raises(ValidationFailure, match="tuple of strings"):
+        SignatureVerification(
+            valid=False,
+            digest_valid=False,
+            signature_valid=False,
+            reasons=["SIGNATURE_INVALID"],  # type: ignore[arg-type]
+        )
 
 
 # --------------------------------------------------------------------------------------------------
@@ -387,6 +446,105 @@ def test_artifact_registry_reports_unknown_keys(
         registry.resolve("0" * 32)
     with pytest.raises(NotFoundError, match="no registered public key"):
         registry.resolve_subject("sender:missing")
+    with pytest.raises(ValidationFailure, match="key_id"):
+        registry.resolve(123)  # type: ignore[arg-type]
+
+
+def test_artifact_registry_rotation_keeps_old_keys_resolvable(
+    repository_stack: tuple[ArtifactStore, Repositories],
+) -> None:
+    artifacts, repositories = repository_stack
+    first = generate_keypair()
+    second = generate_keypair()
+    registry = ArtifactKeyRegistry(artifacts, repositories)
+    first_id = registry.register("sender:alpha", first.public_raw)
+    later_store = ArtifactStore(
+        artifacts.root,
+        clock=FixedClock(INSTANT + timedelta(seconds=1)),
+    )
+
+    second_id = ArtifactKeyRegistry(later_store, repositories).register(
+        "sender:alpha",
+        second.public_raw,
+    )
+
+    fresh = ArtifactKeyRegistry(artifacts, repositories)
+    assert second_id == second.key_id
+    assert fresh.resolve_subject("sender:alpha") == second.public_raw
+    assert fresh.resolve(first_id) == first.public_raw
+    assert fresh.resolve(second_id) == second.public_raw
+
+
+def test_artifact_registry_ignores_unrelated_manifest_artifacts(
+    repository_stack: tuple[ArtifactStore, Repositories],
+) -> None:
+    artifacts, repositories = repository_stack
+    unrelated = artifacts.put_bytes(
+        b'{"manifest":"provenance"}',
+        kind="manifest",
+        media_type="application/json",
+    )
+    repositories.artifacts.register(unrelated)
+    keypair = generate_keypair()
+
+    registry = ArtifactKeyRegistry(artifacts, repositories)
+    key_id = registry.register("sender:alpha", keypair.public_raw)
+
+    assert registry.resolve(key_id) == keypair.public_raw
+
+
+@pytest.mark.parametrize(
+    ("document", "expected_message"),
+    [
+        (b"not-json", "unreadable"),
+        ({"binding": "other"}, "not a public-key binding"),
+        ({"binding": "public_key.v1"}, "fields must be strings"),
+        (
+            {
+                "binding": "public_key.v1",
+                "subject_id": "UPPER",
+                "key_id": "0" * 32,
+                "artifact_hash": "0" * 64,
+            },
+            "malformed subject",
+        ),
+        (
+            {
+                "binding": "public_key.v1",
+                "subject_id": "sender:alpha",
+                "key_id": "zz",
+                "artifact_hash": "0" * 64,
+            },
+            "malformed key id",
+        ),
+        (
+            {
+                "binding": "public_key.v1",
+                "subject_id": "sender:alpha",
+                "key_id": "0" * 32,
+                "artifact_hash": "zz",
+            },
+            "malformed artifact hash",
+        ),
+    ],
+)
+def test_artifact_registry_fails_closed_on_malformed_bindings(
+    repository_stack: tuple[ArtifactStore, Repositories],
+    document: dict[str, str] | bytes,
+    expected_message: str,
+) -> None:
+    artifacts, repositories = repository_stack
+    raw = document if isinstance(document, bytes) else canonical_json_bytes(document)
+    reference = artifacts.put_bytes(
+        raw,
+        kind="manifest",
+        media_type="application/vnd.john-connor.key-binding+json",
+    )
+    repositories.artifacts.register(reference)
+    registry = ArtifactKeyRegistry(artifacts, repositories)
+
+    with pytest.raises(IntegrityError, match=expected_message):
+        registry.resolve("0" * 32)
 
 
 def test_artifact_registry_detects_a_binding_that_points_at_wrong_bytes(
@@ -406,7 +564,6 @@ def test_artifact_registry_detects_a_binding_that_points_at_wrong_bytes(
         "key_id": key_id,
         "artifact_hash": sha256_bytes(other.public_raw),
     }
-    from john_connor.protocol.canonical import canonical_json_bytes
 
     later_store = ArtifactStore(
         artifacts.root,
