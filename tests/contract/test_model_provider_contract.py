@@ -509,6 +509,12 @@ def test_forward_result_rejects_inconsistent_declarations() -> None:
             logits=logits,
             sequence_length=4,
         )
+    with pytest.raises(ValidationFailure):
+        ForwardResult(
+            hidden_states=(np.zeros((1, 4), dtype=np.float32),),
+            logits=logits,
+            sequence_length=4,
+        )
 
 
 # --------------------------------------------------------------------------- real subject (slow)
