@@ -360,11 +360,16 @@ class NonceCache:
         return len(expired)
 
     def _hydrate_locked(self, now: datetime) -> None:
-        """Merge persisted nonces into the TTL map exactly once (caller holds the lock)."""
+        """Merge persisted nonces into the TTL map exactly once (caller holds the lock).
+
+        The hydrated flag is set only after the whole scan succeeds. A repository or row-validation
+        failure therefore leaves the cache unhydrated and propagates: the next check retries instead
+        of silently accepting a nonce against an empty database view.
+        """
         if self._hydrated:
             return
-        self._hydrated = True
         if self._messages is None:
+            self._hydrated = True
             return
         offset = 0
         while True:
@@ -380,6 +385,7 @@ class NonceCache:
                     )
             offset += len(rows)
             if not rows or offset >= total:
+                self._hydrated = True
                 return
 
 

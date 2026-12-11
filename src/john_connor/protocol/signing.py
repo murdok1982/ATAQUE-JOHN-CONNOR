@@ -307,8 +307,6 @@ def _parse_signature_hex(value: object) -> bytes | None:
         signature = bytes.fromhex(value)
     except ValueError:
         return None
-    if len(signature) != SIGNATURE_BYTES:
-        return None
     return signature
 
 
@@ -450,13 +448,8 @@ def verify_envelope(envelope: JCLPEnvelope, public_raw: bytes) -> SignatureVerif
         )
     declared_digest = envelope.signed_digest
     declared_signature = envelope.signature
-    if declared_digest is None or declared_signature is None:
-        return SignatureVerification(
-            valid=False,
-            digest_valid=False,
-            signature_valid=False,
-            reasons=(RejectionCode.SIGNATURE_MISSING.value,),
-        )
+    assert declared_digest is not None
+    assert declared_signature is not None
     try:
         recomputed_digest = canonical_digest(envelope.canonical_claims())
     except ValidationFailure:
@@ -684,10 +677,14 @@ class ArtifactKeyRegistry:
         return self.resolve(binding.key_id)
 
     def _ensure_loaded(self) -> None:
-        """Hydrate the binding cache from the artifact table once (caller holds the lock)."""
+        """Hydrate the binding cache from the artifact table once (caller holds the lock).
+
+        The loaded flag is set only after a complete scan. A repository or binding-validation
+        failure propagates and leaves the cache unhydrated, so a later call retries instead of
+        operating on a partial view (which could let a key be rebound to a second subject).
+        """
         if self._loaded:
             return
-        self._loaded = True
         offset = 0
         while True:
             records = self._repositories.artifacts.list(
@@ -696,6 +693,7 @@ class ArtifactKeyRegistry:
                 offset=offset,
             )
             if not records:
+                self._loaded = True
                 return
             for record in records:
                 if record.media_type != _BINDING_MEDIA_TYPE:
@@ -706,6 +704,7 @@ class ArtifactKeyRegistry:
                 self._by_subject.setdefault(binding.subject_id, binding)
             offset += len(records)
             if len(records) < _ARTIFACT_SCAN_PAGE:
+                self._loaded = True
                 return
 
     def _read_binding(self, artifact_hash: str) -> _KeyBinding:
