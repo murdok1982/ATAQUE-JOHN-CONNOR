@@ -1,4 +1,4 @@
-"""API router assembly: one versioned prefix, three route modules.
+"""API router assembly: one versioned prefix and every route module.
 
 The application mounts exactly one router at ``/api/v1``. Keeping the prefix here (instead of in
 each module) means a new route module cannot drift to a second version or an unversioned path.
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from john_connor.api.routes import config, health, registry
+from john_connor.api.routes import config, health, latent, registry
 
 __all__ = ["API_PREFIX", "build_api_router"]
 
@@ -17,9 +17,10 @@ API_PREFIX = "/api/v1"
 
 
 def build_api_router() -> APIRouter:
-    """Return the versioned router with every JC-018 route module included."""
+    """Return the versioned router with every route module included."""
     router = APIRouter(prefix=API_PREFIX)
     router.include_router(health.router)
     router.include_router(config.router)
     router.include_router(registry.router)
+    router.include_router(latent.router)
     return router
