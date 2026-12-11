@@ -494,3 +494,44 @@ dependency cannot be the baseline of a security research project.
 
 A new advisory affects 5.25.0, or a subject model requires a different loader version. In either case the
 upgrade path must preserve the offline lock and re-run the full gate.
+
+
+---
+
+## ADR-012 - Explicit composition root and OS-protected key storage
+
+- **Status:** ACCEPTED
+- **Date:** 2026-12-11
+- **Supersedes:** none
+- **Related:** `ARCHITECTURE.md §2.1-2.2`, `SECURITY_MODEL.md §8`.
+
+### Context
+
+The CLI and the HTTP API both need the same wired graph (settings, database, migrations, repositories,
+artifact store, loader, registry, keys). Constructing it inside each adapter duplicates policy, creates
+divergent PRAGMAs and risks a global engine. Separately, signing keys cannot live on the exFAT project
+volume because it cannot express `0600`/`0700`.
+
+### Decision
+
+1. `src/john_connor/bootstrap.py` is the only composition root. `build_container(settings)` creates private
+   directories on the POSIX data root, opens SQLite, applies forward-only migrations, and returns an
+   immutable `ServiceContainer`; `close()` disposes the engine. Interface adapters receive the container.
+2. No module-level engine, repository or registry exists. Tests inject `settings` and a `FixedClock`.
+3. Ed25519 private keys are stored by `provenance/keys.py` under `$JC_DATA_DIR/keys` with directory `0700`
+   and file `0600`, created atomically, and never printed or copied into the repository. On filesystems
+   that silently ignore POSIX modes the manager fails closed instead of pretending the key is protected.
+4. `provenance/keys.py` and `bootstrap.py` are added to the architecture tree; this ADR is the documented
+   reason for the structural addition.
+
+### Consequences
+
+- CLI and API cannot drift in wiring or migration behaviour.
+- Key material is protected by the OS on a filesystem that supports it; the exFAT volume holds only
+  immutable, hash-verified artifacts.
+- A future process-per-request server must build one container per process, not per request.
+
+### Review trigger
+
+A second runtime (worker, scheduler) appears, or keys must be delegated to an external KMS (explicitly out
+of scope for the local v1).
