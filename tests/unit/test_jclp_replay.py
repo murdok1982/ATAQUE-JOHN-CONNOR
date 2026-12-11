@@ -22,6 +22,7 @@ from john_connor.protocol.nonce import (
     VERIFICATION_ORDER,
     EnvelopeExpired,
     FreshnessPolicy,
+    InvalidWindow,
     LifetimeTooLong,
     NonceCache,
     ReplayDetected,
@@ -99,6 +100,8 @@ def test_every_rejection_code_has_a_documented_http_status() -> None:
     }
     with pytest.raises(ValidationFailure, match="unknown rejection code"):
         rejection_http_status("NOT_A_CODE")
+    with pytest.raises(ValidationFailure, match="RejectionCode or a string"):
+        rejection_http_status(1)  # type: ignore[arg-type]
 
 
 def test_structure_failure_is_a_pydantic_rejection_before_any_window_logic() -> None:
@@ -225,11 +228,28 @@ def test_freshness_does_not_verify_the_signature() -> None:
 
 
 def test_policy_rejects_non_envelope_inputs_and_bad_configuration() -> None:
+    policy = FreshnessPolicy(FixedClock(NOW))
+    assert policy.max_skew_seconds == 300
+    assert policy.max_ttl_seconds == 900
+
     with pytest.raises(ValidationFailure, match="JCLPEnvelope"):
-        FreshnessPolicy(FixedClock(NOW)).validate_window("not-an-envelope")  # type: ignore[arg-type]
+        policy.validate_window("not-an-envelope")  # type: ignore[arg-type]
     with pytest.raises(ValidationFailure, match="max_skew_seconds"):
         FreshnessPolicy(FixedClock(NOW), max_skew_seconds=-1)
+    with pytest.raises(ValidationFailure, match="max_skew_seconds"):
+        FreshnessPolicy(FixedClock(NOW), max_skew_seconds=True)  # type: ignore[arg-type]
     with pytest.raises(ValidationFailure, match="max_ttl_seconds"):
         FreshnessPolicy(FixedClock(NOW), max_ttl_seconds=901)
     with pytest.raises(ValidationFailure, match="max_ttl_seconds"):
         FreshnessPolicy(FixedClock(NOW), max_ttl_seconds=0)
+
+
+def test_impossible_window_is_rejected_by_the_policy() -> None:
+    policy = FreshnessPolicy(FixedClock(NOW))
+    valid = _envelope()
+    broken = valid.model_copy(update={"expires_at": valid.timestamp})
+
+    with pytest.raises(InvalidWindow) as excinfo:
+        policy.validate_window(broken)
+
+    assert excinfo.value.rejection_code is RejectionCode.SCHEMA_INVALID
