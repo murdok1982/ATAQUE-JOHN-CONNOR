@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 380" width="1600" height="380" role="img">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="0">
+<stop offset="0" stop-color="#080C10"/><stop offset="1" stop-color="#0B1218"/></linearGradient></defs>
+<rect width="1600" height="380" fill="url(#bg)"/>
+<text x="64" y="58" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#E6EDF3">Escalera de evidencia</text>
+<text x="64" y="86" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#8B9BAD" letter-spacing="1.8">NINGÚN RESULTADO SE PRESENTA COMO DESCUBRIMIENTO ANTES DE SU REPRODUCCIÓN</text>
+
+<g>
+  <rect x="64" y="170" width="274" height="104" rx="10" fill="#161D25" stroke="#A78BFA" stroke-opacity="0.45"/>
+  <text x="84" y="204" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12" letter-spacing="1.6" fill="#A78BFA">HYPOTHESIS</text>
+  <text x="84" y="234" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" fill="#E6EDF3" opacity="0.9">pregunta falsable</text>
+  <text x="320" y="260" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="26" fill="#A78BFA" opacity="0.18">1</text>
+</g><path d="M341 222 L357 222" stroke="#A78BFA" stroke-opacity="0.4"/>
+<g>
+  <rect x="360" y="158" width="274" height="104" rx="10" fill="#161D25" stroke="#22D3EE" stroke-opacity="0.45"/>
+  <text x="380" y="192" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12" letter-spacing="1.6" fill="#22D3EE">PROPOSED</text>
+  <text x="380" y="222" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" fill="#E6EDF3" opacity="0.9">método definido</text>
+  <text x="616" y="248" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="26" fill="#22D3EE" opacity="0.18">2</text>
+</g><path d="M637 210 L653 210" stroke="#22D3EE" stroke-opacity="0.4"/>
+<g>
+  <rect x="656" y="146" width="274" height="104" rx="10" fill="#161D25" stroke="#F59E0B" stroke-opacity="0.45"/>
+  <text x="676" y="180" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12" letter-spacing="1.6" fill="#F59E0B">EXPERIMENTAL</text>
+  <text x="676" y="210" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" fill="#E6EDF3" opacity="0.9">implementado, no validado</text>
+  <text x="912" y="236" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="26" fill="#F59E0B" opacity="0.18">3</text>
+</g><path d="M933 198 L949 198" stroke="#F59E0B" stroke-opacity="0.4"/>
+<g>
+  <rect x="952" y="134" width="274" height="104" rx="10" fill="#161D25" stroke="#34D399" stroke-opacity="0.45"/>
+  <text x="972" y="168" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12" letter-spacing="1.6" fill="#34D399">DEMONSTRATED</text>
+  <text x="972" y="198" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" fill="#E6EDF3" opacity="0.9">reproducido y documentado</text>
+  <text x="1208" y="224" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="26" fill="#34D399" opacity="0.18">4</text>
+</g><path d="M1229 186 L1245 186" stroke="#34D399" stroke-opacity="0.4"/>
+<g>
+  <rect x="1248" y="122" width="274" height="104" rx="10" fill="#161D25" stroke="#7EE787" stroke-opacity="0.45"/>
+  <text x="1268" y="156" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12" letter-spacing="1.6" fill="#7EE787">REPLICATED</text>
+  <text x="1268" y="186" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" fill="#E6EDF3" opacity="0.9">reproducción independiente</text>
+  <text x="1504" y="212" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="26" fill="#7EE787" opacity="0.18">5</text>
+</g>
+<path d="M1180 292 C1240 330 1300 336 1370 322" fill="none" stroke="#F43F5E" stroke-opacity="0.55" stroke-dasharray="4 5"/>
+<rect x="1130" y="290" width="404" height="42" rx="8" fill="#1A0E13" stroke="#F43F5E" stroke-opacity="0.4"/>
+<text x="1150" y="317" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#F43F5E">REFUTED · la evidencia contradice la hipótesis</text>
+<text x="64" y="330" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13.5" fill="#8B9BAD">Los resultados negativos se conservan y se publican: son datos, no fracasos.</text>
+</svg>
