@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 940" width="1600" height="940" role="img">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#080C10"/><stop offset="1" stop-color="#0B1218"/>
+  </linearGradient>
+  <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+    <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#16222C" stroke-width="1" opacity="0.5"/>
+  </pattern>
+  <marker id="arrowC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#22D3EE" opacity="0.7"/>
+  </marker>
+  <marker id="arrowG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#34D399" opacity="0.7"/>
+  </marker>
+</defs>
+<rect width="1600" height="940" fill="url(#bg)"/>
+<rect width="1600" height="940" fill="url(#grid)"/>
+<text x="70" y="76" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="30" font-weight="700" fill="#E6EDF3">Mapa conceptual del sistema</text>
+<text x="70" y="108" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12.5" fill="#8B9BAD" letter-spacing="2">DOS SUBSISTEMAS · UN PROTOCOLO · UNA FRONTERA DE AUTORIDAD</text>
+
+<rect x="46" y="150" width="468" height="700" rx="18" fill="#0C1218" stroke="#22D3EE" stroke-opacity="0.28"/>
+<text x="70" y="186" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12" fill="#22D3EE" letter-spacing="2.6">A · JOHN CONNOR RESEARCH LAB</text>
+
+<g>
+  <rect x="70" y="210" width="420" height="88" rx="12" fill="#11161C" stroke="#22303C"/>
+  <rect x="70" y="210" width="4" height="88" rx="2" fill="#22D3EE"/>
+  <text x="96" y="244" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="600" fill="#E6EDF3">Instrumentación</text>
+  <text x="96" y="272" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#8B9BAD">hooks reversibles · embeddings · hidden states</text>
+</g><path d="M280 298 L280 326" stroke="#22D3EE" stroke-opacity="0.5" stroke-width="1.2" marker-end="url(#arrowC)"/>
+<g>
+  <rect x="70" y="326" width="420" height="88" rx="12" fill="#11161C" stroke="#22303C"/>
+  <rect x="70" y="326" width="4" height="88" rx="2" fill="#22D3EE"/>
+  <text x="96" y="360" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="600" fill="#E6EDF3">Análisis nativo</text>
+  <text x="96" y="388" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#8B9BAD">PCA · CKA · SVCCA · CCA · Procrustes</text>
+</g><path d="M280 414 L280 442" stroke="#22D3EE" stroke-opacity="0.5" stroke-width="1.2" marker-end="url(#arrowC)"/>
+<g>
+  <rect x="70" y="442" width="420" height="88" rx="12" fill="#11161C" stroke="#22303C"/>
+  <rect x="70" y="442" width="4" height="88" rx="2" fill="#22D3EE"/>
+  <text x="96" y="476" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="600" fill="#E6EDF3">Adaptadores</text>
+  <text x="96" y="504" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#8B9BAD">identidad · afín · ortogonal · MLP</text>
+</g><path d="M280 530 L280 558" stroke="#22D3EE" stroke-opacity="0.5" stroke-width="1.2" marker-end="url(#arrowC)"/>
+<g>
+  <rect x="70" y="558" width="420" height="88" rx="12" fill="#11161C" stroke="#22303C"/>
+  <rect x="70" y="558" width="4" height="88" rx="2" fill="#22D3EE"/>
+  <text x="96" y="592" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="600" fill="#E6EDF3">Decoder semántico</text>
+  <text x="96" y="620" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#8B9BAD">top-1/top-5 · MRR · ECE · baselines</text>
+</g><path d="M280 646 L280 674" stroke="#22D3EE" stroke-opacity="0.5" stroke-width="1.2" marker-end="url(#arrowC)"/>
+<g>
+  <rect x="70" y="674" width="420" height="88" rx="12" fill="#11161C" stroke="#22303C"/>
+  <rect x="70" y="674" width="4" height="88" rx="2" fill="#22D3EE"/>
+  <text x="96" y="708" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="600" fill="#E6EDF3">Benchmark</text>
+  <text x="96" y="736" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#8B9BAD">manifiestos · semillas · IC bootstrap</text>
+</g>
+
+<rect x="1086" y="150" width="468" height="700" rx="18" fill="#0C1218" stroke="#34D399" stroke-opacity="0.30"/>
+<text x="1110" y="150" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12" fill="#34D399" letter-spacing="2.6" transform="translate(0,18)">B · JOHN CONNOR DEFENSE ENGINE</text>
+
+<g>
+  <rect x="1110" y="210" width="420" height="80" rx="12" fill="#11161C" stroke="#22303C"/>
+  <rect x="1110" y="210" width="4" height="80" rx="2" fill="#34D399"/>
+  <text x="1136" y="242" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="600" fill="#E6EDF3">Provenance</text>
+  <text x="1136" y="268" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#8B9BAD">firma Ed25519 · fingerprint de modelo</text>
+</g>
+<g>
+  <rect x="1110" y="316" width="420" height="80" rx="12" fill="#11161C" stroke="#22303C"/>
+  <rect x="1110" y="316" width="4" height="80" rx="2" fill="#34D399"/>
+  <text x="1136" y="348" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="600" fill="#E6EDF3">Tensor Integrity</text>
+  <text x="1136" y="374" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#8B9BAD">dtype · shape · NaN/Inf · tamaño</text>
+</g>
+<g>
+  <rect x="1110" y="422" width="420" height="80" rx="12" fill="#11161C" stroke="#22303C"/>
+  <rect x="1110" y="422" width="4" height="80" rx="2" fill="#34D399"/>
+  <text x="1136" y="454" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="600" fill="#E6EDF3">Anomaly Detection</text>
+  <text x="1136" y="480" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#8B9BAD">distancia · residuo · deriva espectral</text>
+</g>
+<g>
+  <rect x="1110" y="528" width="420" height="80" rx="12" fill="#11161C" stroke="#22303C"/>
+  <rect x="1110" y="528" width="4" height="80" rx="2" fill="#34D399"/>
+  <text x="1136" y="560" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="600" fill="#E6EDF3">Trust Manager</text>
+  <text x="1136" y="586" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#8B9BAD">pares permitidos · revocación</text>
+</g>
+<g>
+  <rect x="1110" y="634" width="420" height="80" rx="12" fill="#11161C" stroke="#22303C"/>
+  <rect x="1110" y="634" width="4" height="80" rx="2" fill="#34D399"/>
+  <text x="1136" y="666" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="600" fill="#E6EDF3">Policy Engine</text>
+  <text x="1136" y="692" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#8B9BAD">deny-by-default · scope externo</text>
+</g>
+<g>
+  <rect x="1110" y="740" width="420" height="80" rx="12" fill="#11161C" stroke="#22303C"/>
+  <rect x="1110" y="740" width="4" height="80" rx="2" fill="#34D399"/>
+  <text x="1136" y="772" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="600" fill="#E6EDF3">Forensics</text>
+  <text x="1136" y="798" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11.5" fill="#8B9BAD">cadena de hashes · evidencia exportable</text>
+</g>
+
+<rect x="560" y="150" width="480" height="700" rx="18" fill="#0A0F14" stroke="#A78BFA" stroke-opacity="0.35" stroke-dasharray="7 7"/>
+<text x="590" y="186" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12" fill="#A78BFA" letter-spacing="2.6">JCLP · SOBRE EXPERIMENTAL</text>
+<text x="590" y="214" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11" fill="#8B9BAD">version · ids · fingerprint · schema</text>
+<text x="590" y="232" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11" fill="#8B9BAD">nonce · digest · firma · scope · expiry</text>
+
+<g>
+  <rect x="590" y="250" width="420" height="48" rx="9" fill="#161D25" stroke="#22303C"/>
+  <text x="616" y="280" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12.5" letter-spacing="1" fill="#E6EDF3">CUARENTENA</text>
+  <text x="986" y="280" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11" fill="#E6EDF3" opacity="0.6">01</text>
+</g><path d="M800 298 L800 322" stroke="#22D3EE" stroke-opacity="0.55" stroke-width="1.2" marker-end="url(#arrowG)"/>
+<g>
+  <rect x="590" y="322" width="420" height="48" rx="9" fill="#161D25" stroke="#22303C"/>
+  <text x="616" y="352" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12.5" letter-spacing="1" fill="#E6EDF3">ESQUEMA</text>
+  <text x="986" y="352" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11" fill="#E6EDF3" opacity="0.6">02</text>
+</g><path d="M800 370 L800 394" stroke="#22D3EE" stroke-opacity="0.55" stroke-width="1.2" marker-end="url(#arrowG)"/>
+<g>
+  <rect x="590" y="394" width="420" height="48" rx="9" fill="#161D25" stroke="#22303C"/>
+  <text x="616" y="424" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12.5" letter-spacing="1" fill="#E6EDF3">FIRMA</text>
+  <text x="986" y="424" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11" fill="#E6EDF3" opacity="0.6">03</text>
+</g><path d="M800 442 L800 466" stroke="#22D3EE" stroke-opacity="0.55" stroke-width="1.2" marker-end="url(#arrowG)"/>
+<g>
+  <rect x="590" y="466" width="420" height="48" rx="9" fill="#161D25" stroke="#22303C"/>
+  <text x="616" y="496" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12.5" letter-spacing="1" fill="#E6EDF3">CONTEXTO</text>
+  <text x="986" y="496" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11" fill="#E6EDF3" opacity="0.6">04</text>
+</g><path d="M800 514 L800 538" stroke="#22D3EE" stroke-opacity="0.55" stroke-width="1.2" marker-end="url(#arrowG)"/>
+<g>
+  <rect x="590" y="538" width="420" height="48" rx="9" fill="#161D25" stroke="#22303C"/>
+  <text x="616" y="568" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12.5" letter-spacing="1" fill="#E6EDF3">ANOMALÍA</text>
+  <text x="986" y="568" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11" fill="#E6EDF3" opacity="0.6">05</text>
+</g><path d="M800 586 L800 610" stroke="#34D399" stroke-opacity="0.55" stroke-width="1.2" marker-end="url(#arrowG)"/>
+<g>
+  <rect x="590" y="610" width="420" height="48" rx="9" fill="#34D399" stroke="#34D399"/>
+  <text x="616" y="640" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12.5" letter-spacing="1" fill="#04120C">POLICY GATE</text>
+  <text x="986" y="640" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11" fill="#04120C" opacity="0.6">06</text>
+</g><path d="M800 658 L800 682" stroke="#34D399" stroke-opacity="0.55" stroke-width="1.2" marker-end="url(#arrowG)"/>
+<g>
+  <rect x="590" y="682" width="420" height="48" rx="9" fill="#161D25" stroke="#22303C"/>
+  <text x="616" y="712" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="12.5" letter-spacing="1" fill="#E6EDF3">SANDBOX</text>
+  <text x="986" y="712" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11" fill="#E6EDF3" opacity="0.6">07</text>
+</g>
+
+<path d="M514 500 L552 500" stroke="#22D3EE" stroke-opacity="0.5" marker-end="url(#arrowC)"/>
+<path d="M1082 500 L1052 500" stroke="#34D399" stroke-opacity="0.5" marker-end="url(#arrowG)"/>
+<text x="800" y="882" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace" font-size="11" fill="#8B9BAD" letter-spacing="1.6">LA INTERPRETACIÓN SEMÁNTICA NO CONCEDE PERMISOS · LA AUTORIDAD PROCEDE DE UN POLICY ENGINE EXTERNO</text>
+<text x="70" y="912" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="14" fill="#8B9BAD">La representación no es una credencial. La identidad no es autoridad. La similitud no es equivalencia.</text>
+</svg>
