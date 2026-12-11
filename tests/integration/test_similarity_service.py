@@ -58,9 +58,9 @@ def test_linear_cka_is_high_for_a_shared_latent_factor() -> None:
 def test_linear_cka_of_an_orthogonal_transform_is_one() -> None:
     """CKA is invariant to orthogonal rotation, so a rotation of ``left`` scores one."""
     left, _ = _correlated_pair()
-    rotated = left @ np.linalg.qr(
-        np.random.default_rng(SEED).standard_normal((FEATURES, FEATURES))
-    )[0]
+    rotated = (
+        left @ np.linalg.qr(np.random.default_rng(SEED).standard_normal((FEATURES, FEATURES)))[0]
+    )
 
     report = compare(left, rotated)
 
