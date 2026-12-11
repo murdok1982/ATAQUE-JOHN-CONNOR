@@ -2,10 +2,11 @@
 
 The extractor is the only place where a forward pass becomes a *representation*: it chooses the
 layer, applies the declared position strategy, rejects non-finite activations, computes the
-statistics that travel with the artifact, and returns an immutable object the persistence layer can
-serialize. It holds no model, no session and no cache of its own - it delegates every forward pass
-to the injected :class:`~john_connor.models.provider.ModelProvider` and converts the result to
-owned float32 NumPy arrays.
+statistics that travel with the artifact, and returns a frozen descriptor (with owned value copies)
+the persistence layer can serialize. It holds no model, no session and no cache of its own - it
+delegates every forward pass to the injected
+:class:`~john_connor.models.provider.ModelProvider` and converts the result to owned float32 NumPy
+arrays.
 
 Contracts enforced here (SPEC REQ-12/REQ-14, ARCHITECTURE section 2.3)
 ---------------------------------------------------------------------
@@ -75,7 +76,7 @@ class CaptureError(ValidationFailure):
 
 @dataclass(frozen=True, slots=True)
 class CapturedRepresentation:
-    """One immutable capture: values, provenance of the reduction, and measured statistics.
+    """One capture: owned values, provenance of the reduction, and measured statistics.
 
     ``values`` is an owned, C-contiguous float32 array (never a view into provider storage). The
     shape follows the strategy - ``[batch, hidden]`` for the pooling strategies ``last``/``mean``/
@@ -237,6 +238,8 @@ class RepresentationExtractor:
 
         Returns:
             A :class:`CapturedRepresentation` with owned float32 values and measured statistics.
+            Pooling strategies yield ``[batch, hidden]``; ``all`` yields ``[batch, sequence,
+            hidden]``. Nothing is truncated and no partial representation is ever returned.
 
         Raises:
             ResourceLimitError: Batch or sequence exceeds the enforced ceiling.
