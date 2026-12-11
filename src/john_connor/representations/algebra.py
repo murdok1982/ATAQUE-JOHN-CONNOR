@@ -85,9 +85,25 @@ ZERO_NORM_EPS: Final[float] = 1e-12
 
 
 def _to_float64(value: ArrayLike, name: str) -> NDArray[np.float64]:
-    """Convert ``value`` to an owned ``float64`` array, or fail with a typed validation error."""
+    """Convert ``value`` to an owned ``float64`` array, or fail with a typed validation error.
+
+    Complex input is rejected explicitly instead of being cast with a ``ComplexWarning``: silently
+    discarding the imaginary part would corrupt a scientific input without a trace.
+    """
     try:
-        array = np.array(value, dtype=np.float64, copy=True)
+        raw = np.asarray(value)
+    except (TypeError, ValueError) as exc:
+        raise ValidationFailure(
+            f"{name} cannot be converted to a float64 array",
+            {"field": name, "error": type(exc).__name__},
+        ) from exc
+    if np.iscomplexobj(raw):
+        raise ValidationFailure(
+            f"{name} must be real-valued",
+            {"field": name, "dtype": str(raw.dtype)},
+        )
+    try:
+        array = np.array(raw, dtype=np.float64, copy=True)
     except (TypeError, ValueError) as exc:
         raise ValidationFailure(
             f"{name} cannot be converted to a float64 array",
@@ -149,8 +165,8 @@ def as_float_matrix(
         A new ``float64`` array of shape ``(n, d)``.
 
     Raises:
-        ValidationFailure: Not convertible to ``float64``, not 2-D, fewer than two rows, zero
-            columns, or containing a non-finite value.
+        ValidationFailure: Not convertible to ``float64``, complex-valued, not 2-D, fewer than two
+            rows, zero columns, or containing a non-finite value.
         ResourceLimitError: ``n * d`` exceeds ``max_elements``.
     """
     _validate_max_elements(max_elements)
@@ -202,7 +218,8 @@ def as_float_vector(
         A new ``float64`` vector.
 
     Raises:
-        ValidationFailure: Not convertible to ``float64``, not 1-D, empty, or non-finite.
+        ValidationFailure: Not convertible to ``float64``, complex-valued, not 1-D, empty, or
+            non-finite.
         ResourceLimitError: ``len`` exceeds ``max_elements``.
     """
     _validate_max_elements(max_elements)
@@ -234,8 +251,9 @@ def _centered(matrix: FloatMatrix) -> FloatMatrix:
 def row_norms(X: ArrayLike) -> FloatVector:
     """Return the Euclidean (L2) norm of every row of ``X``.
 
-    Estimator: ``||x_i||_2 = sqrt(sum_j x_ij**2)``, computed in ``float64`` by
-    :func:`numpy.linalg.norm` on axis 1. No normalization or centering is applied.
+    Estimator: ``||x_i||_2 = sqrt(sum_j x_ij**2)``, evaluated in ``float64`` with a single
+    ``einsum`` row reduction (no temporary ``n x d`` square). No normalization or centering is
+    applied.
 
     Args:
         X: Matrix of shape ``(n, d)``.

@@ -50,6 +50,12 @@ SIMILARITY_METHODS: Final[tuple[SimilarityMethod, ...]] = (
     "cca",
 )
 
+#: A similarity report needs paired observations; one sample cannot support an estimate.
+_MIN_PAIRED_SAMPLES: Final[int] = 2
+
+#: Tolerance for the recomputed family mean (float summation order only).
+_MEAN_TOLERANCE: Final[float] = 1e-12
+
 #: Short normalization statement attached to every report so a value is never context-free.
 _METHOD_NOTES: Final[Mapping[SimilarityMethod, str]] = {
     "cka_linear": (
@@ -105,7 +111,7 @@ class SimilarityReport:
                 "similarity value must lie in [0, 1]",
                 {"field": "value", "value": self.value, "method": self.method},
             )
-        if isinstance(self.n, bool) or not isinstance(self.n, int) or self.n < 2:
+        if isinstance(self.n, bool) or not isinstance(self.n, int) or self.n < _MIN_PAIRED_SAMPLES:
             raise ValidationFailure(
                 "similarity requires at least two paired samples",
                 {"field": "n", "value": self.n, "method": self.method},
@@ -155,7 +161,7 @@ class SimilarityMatrix:
                 {"field": "n", "counts": sorted({report.n for report in self.per_layer})},
             )
         expected = sum(report.value for report in self.per_layer) / len(self.per_layer)
-        if not np.isfinite(self.mean) or abs(self.mean - expected) > 1e-12:
+        if not np.isfinite(self.mean) or abs(self.mean - expected) > _MEAN_TOLERANCE:
             raise ValidationFailure(
                 "mean must equal the arithmetic mean of the layer values",
                 {"field": "mean", "value": self.mean, "expected": expected},

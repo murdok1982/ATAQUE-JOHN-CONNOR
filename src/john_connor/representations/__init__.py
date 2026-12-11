@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from importlib import import_module
+
 # Import order matters: ``entity`` imports ``models.entities``, whose package initialiser reaches
 # back into this package through the storage repositories. Importing ``model_entities`` first
 # initialises that triangle in one deterministic direction instead of depending on which module a
@@ -148,8 +150,6 @@ _SERVICE_EXPORTS = frozenset({"RepresentationService"})
 def __getattr__(name: str) -> object:
     """Resolve heavyweight service symbols lazily to keep package imports acyclic."""
     if name in _SERVICE_EXPORTS:
-        from importlib import import_module
-
         module = import_module("john_connor.representations.service")
         value = getattr(module, name)
         globals()[name] = value

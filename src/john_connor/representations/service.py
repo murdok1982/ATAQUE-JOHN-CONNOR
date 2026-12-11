@@ -83,6 +83,12 @@ _CAPTURE_TENSOR_NAME: Final[str] = "values"
 #: Longest preview a caller may request; a preview is a diagnostic, not a bulk export.
 MAX_PREVIEW_VALUES: Final[int] = 4096
 
+#: Rank of a ``[samples, features]`` matrix (a pooled capture: one sample).
+_SAMPLE_MATRIX_RANK: Final[int] = 2
+
+#: Rank of a ``[batch/samples, sequence, features]`` tensor (an ``all`` capture).
+_TENSOR_RANK: Final[int] = 3
+
 #: A representation dtype is always float32: the extractor casts at the capture boundary.
 _CAPTURE_DTYPE: Final[str] = "float32"
 
@@ -181,6 +187,7 @@ class RepresentationService:
         record = self._registry.get_model(model_id)
         provider = self._provider_factory(record)
         try:
+            _require_provider_matches(record, provider)
             provider.load()
             return self._capture_with_provider(
                 record,
@@ -220,6 +227,7 @@ class RepresentationService:
         record = self._registry.get_model(model_id)
         provider = self._provider_factory(record)
         try:
+            _require_provider_matches(record, provider)
             provider.load()
             return [
                 self._capture_with_provider(
@@ -377,7 +385,6 @@ class RepresentationService:
         run_id: str | None,
     ) -> RepresentationRecord:
         """Extract, serialize, commit and persist one capture while the provider is loaded."""
-        _require_provider_matches(record, provider)
         tokens = self._tokenizer.encode(text, max_bytes=MAX_SEQUENCE_LENGTH)
         input_ids = np.asarray([tokens], dtype=np.int64)
         extractor = RepresentationExtractor(
@@ -566,9 +573,9 @@ def _as_sample_matrix(values: FloatArray, *, field: str) -> npt.NDArray[np.float
     array = np.asarray(values)
     if array.ndim == 1:
         return np.asarray(array, dtype=np.float64).reshape(1, -1)
-    if array.ndim == 2:
+    if array.ndim == _SAMPLE_MATRIX_RANK:
         return np.asarray(array, dtype=np.float64)
-    if array.ndim == 3:
+    if array.ndim == _TENSOR_RANK:
         return np.asarray(array, dtype=np.float64).reshape(-1, array.shape[-1])
     raise ValidationFailure(
         f"{field} representation cannot be reinterpreted as a sample matrix",
