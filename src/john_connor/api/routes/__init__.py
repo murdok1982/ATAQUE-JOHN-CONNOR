@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from john_connor.api.routes import config, health, latent, registry
+from john_connor.api.routes import adapters, benchmarks, config, health, latent, protocol, registry
 
 __all__ = ["API_PREFIX", "build_api_router"]
 
@@ -22,5 +22,8 @@ def build_api_router() -> APIRouter:
     router.include_router(health.router)
     router.include_router(config.router)
     router.include_router(registry.router)
+    router.include_router(adapters.router)
     router.include_router(latent.router)
+    router.include_router(protocol.router)
+    router.include_router(benchmarks.router)
     return router
