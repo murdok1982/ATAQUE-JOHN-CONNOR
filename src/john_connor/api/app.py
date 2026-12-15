@@ -44,6 +44,7 @@ from john_connor import PROJECT_NAME, __version__
 from john_connor.api.errors import ErrorBoundaryMiddleware, install_exception_handlers
 from john_connor.api.routes import build_api_router
 from john_connor.api.security import (
+    HostOriginGuardMiddleware,
     LoopbackGuardMiddleware,
     RateLimitMiddleware,
     RequestIdMiddleware,
@@ -149,6 +150,7 @@ def create_app(
         RateLimitMiddleware,
         limit=resolved.rate_limit_per_minute,
     )
+    app.add_middleware(HostOriginGuardMiddleware)
     app.add_middleware(ErrorBoundaryMiddleware)
     app.add_middleware(RequestIdMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
