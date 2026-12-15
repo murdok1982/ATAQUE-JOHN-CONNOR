@@ -12,7 +12,6 @@ engine. No global state is created.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 
 from john_connor.config.paths import ensure_private_dir
 from john_connor.config.settings import JCSettings
@@ -75,7 +74,14 @@ def build_container(
     database = Database(resolved.db_path)
     try:
         runner = MigrationRunner(database)
-        report = runner.migrate() if migrate else MigrationReport(applied=0, skipped=0, current=runner.status().current)
+        if migrate:
+            report = runner.migrate()
+        else:
+            report = MigrationReport(
+                applied=0,
+                skipped=0,
+                current=runner.status().current,
+            )
         repositories = Repositories(database, clock=resolved_clock)
         artifacts = ArtifactStore(
             resolved.resolved_artifact_dir,
