@@ -2798,6 +2798,18 @@ class PoliciesRepository(_Repository):
             rows = _fetch_all(connection, _POLICY_ENABLED, {})
         return [_policy_from_row(row) for row in rows]
 
+    def list_all(self, limit: int = 500, offset: int = 0) -> list[PolicyRecord]:
+        """Return one bounded page of all rules (enabled and disabled), highest priority first."""
+        page_size, page_offset = _require_page(limit, offset)
+        with self._repos._read() as connection:
+            rows = _fetch_all(
+                connection,
+                "SELECT * FROM policies ORDER BY priority DESC, created_at DESC, id DESC"
+                " LIMIT :limit OFFSET :offset",
+                {"limit": page_size, "offset": page_offset},
+            )
+        return [_policy_from_row(row) for row in rows]
+
     def set_enabled(self, policy_id: str, enabled: bool) -> PolicyRecord:
         """Enable or disable one rule, returning the updated row.
 
