@@ -74,12 +74,15 @@ def test_env_example_is_secret_free_and_local_only() -> None:
 
 
 @pytest.mark.unit
-def test_readme_does_not_claim_unverified_results() -> None:
+def test_readme_states_real_epistemic_status_without_overclaiming() -> None:
     lowered = README.lower()
-    assert "todavía no se ha ejecutado ningún experimento científico" in lowered
+    assert "el-002" in lowered
+    assert "experimental" in lowered
+    assert "refuted" in lowered or "refutad" in lowered
     for overclaim in (
         "hemos demostrado",
         "descubrimiento confirmado",
         "lenguaje universal demostrado",
+        "production-ready frontier",
     ):
         assert overclaim not in lowered
