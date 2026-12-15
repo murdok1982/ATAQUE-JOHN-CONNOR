@@ -517,7 +517,9 @@ def test_builders_reject_non_definitions_and_agree_on_the_identity() -> None:
 
 
 @pytest.mark.reproducibility
-def test_exp_s1_001_deterministic_manifest_and_limits(tmp_path: Path) -> None:
+def test_exp_s1_001_deterministic_manifest_and_limits(  # noqa: PLR0915 - AC-35 assertions
+    tmp_path: Path,
+) -> None:
     """AC-35: EXP-S1-001 reruns deterministically and the report carries mandated limitations."""
     import os
     from pathlib import Path as _Path
