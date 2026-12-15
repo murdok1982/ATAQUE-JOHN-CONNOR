@@ -1,8 +1,8 @@
 # AUTONOMOUS EXECUTION BACKLOG
 
 - **Project Name:** ATAQUE JOHN CONNOR (codename: BEYOND THE PROMPT)
-- **Current Phase:** `PHASE_7` (DEFENSE ENGINE)
-- **Progress:** `43 / 65` tasks verified (`66%` of the full catalogue; M0-M6 complete except defense pipeline) - planned backlog: 65 tasks (denominator finalized by
+- **Current Phase:** `PHASE_8` (API SURFACE COMPLETION & DASHBOARD CRAFT)
+- **Progress:** `51 / 65` tasks verified (`78%` of the full catalogue; M0-M7, JC-090..JC-091 verified; next: JC-080) - planned backlog: 65 tasks (denominator finalized by
   `@qa-verifier` at the MILESTONE 0 gate)
 - **State Legend:**
   - `- [ ]` Pending (Listo para ejecutar)
@@ -579,7 +579,7 @@ signature in that order; no tensor is touched before verification; the audit cha
 > 4. The layering rule is provable: `defense/` imports no module from `decoding/` or `latent_mapping/`.
 > Starting any defense task earlier is a protocol violation; report it to `@architect`.
 
-- [~] **JC-070:** Implement `IntegrityVerifier` with the immutable verification order (structure ->
+- [x] **JC-070:** Implement `IntegrityVerifier` with the immutable verification order (structure ->
   freshness -> integrity -> signature), pre-tensor guarantees, and one event per failure.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-065`
@@ -589,7 +589,7 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Verification:** `scripts/py -m pytest tests/contract/test_verifier_contract.py tests/unit/test_verifier_order.py -q`
   - **Retries:** `0/3`
 
-- [~] **JC-071:** Implement security events and the append-only audit hash chain with triggers, plus the
+- [x] **JC-071:** Implement security events and the append-only audit hash chain with triggers, plus the
   offline chain verifier naming the first invalid `seq`.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-070`
@@ -599,7 +599,7 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Verification:** `scripts/py -m pytest tests/unit/test_audit_chain.py -q`
   - **Retries:** `0/3`
 
-- [~] **JC-072:** Implement the anomaly detector: five bounded features with attribution, reference model
+- [x] **JC-072:** Implement the anomaly detector: five bounded features with attribution, reference model
   fitting, `target_fpr` threshold calibration, and non-finite rejection.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-071, JC-024`
@@ -610,7 +610,7 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Verification:** `scripts/py -m pytest tests/unit/test_anomaly_detector.py tests/contract/test_anomaly_contract.py tests/security/test_representation_manipulation.py -q`
   - **Retries:** `0/3`
 
-- [~] **JC-073:** Implement trust scoring and state transitions with decay, violation thresholds, quarantine,
+- [x] **JC-073:** Implement trust scoring and state transitions with decay, violation thresholds, quarantine,
   and audited transitions.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-071`
@@ -620,7 +620,7 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Verification:** `scripts/py -m pytest tests/unit/test_trust_scoring.py -q`
   - **Retries:** `0/3`
 
-- [~] **JC-074:** Implement the deny-by-default policy engine, declarative rule matching with priority and
+- [x] **JC-074:** Implement the deny-by-default policy engine, declarative rule matching with priority and
   tie-to-deny, the baseline deny-all rule set, and decision explanations.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-073`
@@ -631,7 +631,7 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Verification:** `scripts/py -m pytest tests/unit/test_policy_engine.py tests/contract/test_policy_contract.py tests/security/test_deny_by_default.py -q`
   - **Retries:** `0/3`
 
-- [ ] **JC-075:** Implement the inbound defense pipeline (steps 11-24), forensics export + offline verify, and
+- [x] **JC-075:** Implement the inbound defense pipeline (steps 11-24), forensics export + offline verify, and
   the full threat-catalogue test pass including the layering import-graph test.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-072, JC-074`
@@ -716,7 +716,7 @@ signature in that order; no tensor is touched before verification; the audit cha
 **Gate:** `EXP-S1-001` runs twice from the same manifest with deterministic metric equality; the report
 contains the mandated limitations; the Stage-1 verdict is recorded with its statistic.
 
-- [ ] **JC-090:** Implement the experiment definition, single-slot runner, immutable runs, and status
+- [x] **JC-090:** Implement the experiment definition, single-slot runner, immutable runs, and status
   transitions.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-053, JC-013`
@@ -726,7 +726,7 @@ contains the mandated limitations; the Stage-1 verdict is recorded with its stat
   - **Verification:** `scripts/py -m pytest tests/contract/test_runner_contract.py tests/integration/test_experiment_runner.py -q`
   - **Retries:** `0/3`
 
-- [ ] **JC-091:** Implement the reproducibility manifest builder and the rerun verifier (deterministic equality
+- [x] **JC-091:** Implement the reproducibility manifest builder and the rerun verifier (deterministic equality
   plus declared tolerance).
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-090`
