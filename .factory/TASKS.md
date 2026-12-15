@@ -1,8 +1,8 @@
 # AUTONOMOUS EXECUTION BACKLOG
 
 - **Project Name:** ATAQUE JOHN CONNOR (codename: BEYOND THE PROMPT)
-- **Current Phase:** `PHASE_8` (DASHBOARD CRAFT)
-- **Progress:** `53 / 65` tasks verified (`82%` of the full catalogue; M0-M8 API surface complete; next: JC-082 dashboard) - planned backlog: 65 tasks (denominator finalized by
+- **Current Phase:** `PHASE_9` (EXPERIMENTS, MANIFESTS & ETAPA 1)
+- **Progress:** `56 / 65` tasks verified (`86%` of the full catalogue; M0-M8 complete; next: JC-092 EXP-S1-001) - planned backlog: 65 tasks (denominator finalized by
   `@qa-verifier` at the MILESTONE 0 gate)
 - **State Legend:**
   - `- [ ]` Pending (Listo para ejecutar)
@@ -678,7 +678,7 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Verification:** `scripts/py -m pytest tests/integration/api/test_api_hardening.py tests/security/test_headers_csp.py tests/security/test_schema_fuzzing.py -q`
   - **Retries:** `0/3`
 
-- [ ] **JC-082:** Build the buildless dashboard foundation: `index.html`, `app.js` store, `router.js`, `api.js`,
+- [x] **JC-082:** Build the buildless dashboard foundation: `index.html`, `app.js` store, `router.js`, `api.js`,
   `tokens.css`, and the component primitives (skeleton, empty, error-banner, table, badge, decision-chip).
   - **Owner:** `@builder` -> `@ui-artisan` -> `@qa-verifier`
   - **Depends On:** `JC-081`
@@ -688,7 +688,7 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Verification:** `scripts/py -m pytest tests/unit/test_design_tokens.py -q && scripts/py -m pytest tests/e2e/test_dashboard_smoke.py -q -k foundation`
   - **Retries:** `0/3`
 
-- [ ] **JC-083:** Build the dashboard views: models/registry, latent explorer (Canvas scatter), protocol
+- [x] **JC-083:** Build the dashboard views: models/registry, latent explorer (Canvas scatter), protocol
   monitor (timeline), defense console (events, trust, policy), experiments/reports - each with loading,
   empty and error states and no horizontal scroll at 375/768/1440 px.
   - **Owner:** `@builder` -> `@ui-artisan` -> `@qa-verifier`
@@ -698,7 +698,7 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Verification:** `scripts/py -m pytest tests/e2e/test_dashboard_smoke.py -q`
   - **Retries:** `0/3`
 
-- [ ] **JC-084:** Complete the UI craft pass: measured contrast, focus-visible rings, keyboard navigation,
+- [x] **JC-084:** Complete the UI craft pass: measured contrast, focus-visible rings, keyboard navigation,
   reduced-motion handling, escaped rendering of decoded text, zero external requests, and the `@ui-artisan`
   sign-off recorded in `ITERATION_LOG.md`.
   - **Owner:** `@ui-artisan` -> `@qa-verifier`
