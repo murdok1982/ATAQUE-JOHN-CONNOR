@@ -290,3 +290,22 @@ def test_service_rejects_malformed_collaborators(tmp_path: Path) -> None:
             AuditService(object(), FixedClock(NOW))  # type: ignore[arg-type]
     finally:
         database.dispose()
+
+
+@pytest.mark.unit
+def test_append_only_and_tamper_detection(stack: AuditStack) -> None:
+    """AC-31: triggers refuse updates; out-of-band rewriting breaks the chain at the first seq."""
+    _record_entries(stack, count=4)
+    connection = _raw_connection(stack.database_path)
+    try:
+        with pytest.raises(sqlite3.DatabaseError, match="append-only"):
+            connection.execute("UPDATE audit_chain SET payload_hash = ? WHERE seq = 2", ("f" * 64,))
+        connection.rollback()
+        connection.execute("DROP TRIGGER audit_chain_no_update")
+        connection.execute("UPDATE audit_chain SET payload_hash = ? WHERE seq = 2", ("e" * 64,))
+        connection.commit()
+    finally:
+        connection.close()
+    verification = stack.service.verify()
+    assert verification.valid is False
+    assert verification.first_invalid_seq == 2
