@@ -37,8 +37,10 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from john_connor import PROJECT_NAME, __version__
 from john_connor.api.errors import ErrorBoundaryMiddleware, install_exception_handlers
@@ -157,4 +159,6 @@ def create_app(
 
     install_exception_handlers(app)
     app.include_router(build_api_router())
+    dashboard_dir = Path(__file__).resolve().parent.parent / "dashboard_static"
+    app.mount("/", StaticFiles(directory=dashboard_dir, html=True), name="dashboard")
     return app
