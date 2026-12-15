@@ -38,6 +38,7 @@ import time
 from collections import deque
 from collections.abc import Mapping
 from typing import Final
+from urllib.parse import urlsplit
 
 from fastapi.responses import JSONResponse
 from starlette.datastructures import MutableHeaders
@@ -52,8 +53,11 @@ from john_connor.api.errors import (
 from john_connor.core.logging import new_request_id, request_id_var
 
 __all__ = [
+    "ALLOWED_HOSTS",
     "LOOPBACK_PEERS",
+    "MAX_REQUEST_BODY_BYTES",
     "RETRY_AFTER_SECONDS",
+    "HostOriginGuardMiddleware",
     "LoopbackGuardMiddleware",
     "RateLimitMiddleware",
     "RequestIdMiddleware",
@@ -66,6 +70,14 @@ LOOPBACK_PEERS: Final[frozenset[str]] = frozenset({"127.0.0.1", "::1"})
 #: ``Retry-After`` advertised with a 429; equals the sliding-window width in whole seconds.
 RETRY_AFTER_SECONDS: Final[int] = 60
 
+#: Hard request-body ceiling (SPEC section 6.5: 8 MiB).
+MAX_REQUEST_BODY_BYTES: Final[int] = 8 * 1024 * 1024
+
+#: Hostnames accepted in the Host and Origin headers (loopback plus Starlette TestClient).
+ALLOWED_HOSTS: Final[frozenset[str]] = frozenset(
+    {"127.0.0.1", "localhost", "::1", "[::1]", "testserver"}
+)
+
 _WINDOW_SECONDS: Final[float] = 60.0
 
 #: Header applied to every response (name, value), in a deterministic order.
@@ -73,7 +85,12 @@ _SECURITY_HEADERS: Final[tuple[tuple[str, str], ...]] = (
     ("X-Content-Type-Options", "nosniff"),
     ("X-Frame-Options", "DENY"),
     ("Referrer-Policy", "no-referrer"),
-    ("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"),
+    (
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+        "connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
+        "require-trusted-types-for 'script'",
+    ),
     ("Cache-Control", "no-store"),
     ("Permissions-Policy", "camera=(), microphone=(), geolocation=()"),
 )
@@ -151,6 +168,127 @@ class RequestIdMiddleware:
             await self._app(scope, receive, send_with_request_id)
         finally:
             request_id_var.reset(token)
+
+
+def _split_host(value: str) -> str | None:  # noqa: PLR0911 - parser branches
+    """Return the lower-cased hostname of a Host header value, or ``None`` when malformed."""
+    candidate = value.strip().lower()
+    if not candidate or "/" in candidate or "@" in candidate:
+        return None
+    if candidate.startswith("["):
+        end = candidate.find("]")
+        if end == -1:
+            return None
+        host = candidate[: end + 1]
+        remainder = candidate[end + 1 :]
+        if remainder and not (remainder.startswith(":") and remainder[1:].isdigit()):
+            return None
+        return host
+    if candidate.count(":") == 1:
+        host, port = candidate.split(":", 1)
+        if not port.isdigit():
+            return None
+        return host or None
+    if ":" in candidate:
+        return None
+    return candidate
+
+
+def _origin_host(value: str) -> str | None:
+    """Return the hostname of an Origin header value, or ``None`` when malformed/opaque."""
+    candidate = value.strip()
+    if candidate.lower() == "null":
+        return None
+    try:
+        parts = urlsplit(candidate)
+    except ValueError:
+        return None
+    if (
+        parts.scheme not in {"http", "https"}
+        or not parts.netloc
+        or parts.username
+        or parts.password
+    ):
+        return None
+    if parts.path not in {"", "/"} or parts.query or parts.fragment:
+        return None
+    host = parts.hostname
+    if host is None:
+        return None
+    return f"[{host}]" if ":" in host else host.lower()
+
+
+class HostOriginGuardMiddleware:
+    """Reject DNS-rebinding Host headers, cross-site Origins and oversized declared bodies.
+
+    The API is same-origin and local: only loopback hostnames (plus the in-process TestClient
+    hostname) are accepted, an ``Origin`` header must name the same loopback origin, and a
+    declared body above :data:`MAX_REQUEST_BODY_BYTES` is refused with ``413`` before parsing.
+    There is no CORS header on any response, so browsers cannot make cross-origin reads.
+    """
+
+    __slots__ = ("_app",)
+
+    def __init__(self, app: ASGIApp) -> None:
+        self._app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self._app(scope, receive, send)
+            return
+        headers = {
+            key.decode("latin-1").lower(): value.decode("latin-1")
+            for key, value in scope.get("headers", [])
+        }
+        host = headers.get("host")
+        if host is not None and _split_host(host) not in ALLOWED_HOSTS:
+            await self._reject(
+                scope, receive, send, 403, "jc.api.host_rejected", "host not allowed"
+            )
+            return
+        origin = headers.get("origin")
+        if origin is not None and _origin_host(origin) not in {
+            item.strip("[]") for item in ALLOWED_HOSTS
+        }:
+            await self._reject(
+                scope, receive, send, 403, "jc.api.origin_rejected", "origin not allowed"
+            )
+            return
+        declared = headers.get("content-length")
+        if declared is not None:
+            try:
+                length = int(declared)
+            except ValueError:
+                await self._reject(
+                    scope, receive, send, 400, "jc.api.bad_request", "invalid content-length"
+                )
+                return
+            if length < 0 or length > MAX_REQUEST_BODY_BYTES:
+                await self._reject(
+                    scope,
+                    receive,
+                    send,
+                    413,
+                    "jc.api.payload_too_large",
+                    "payload too large",
+                )
+                return
+        await self._app(scope, receive, send)
+
+    async def _reject(  # noqa: PLR0917 - ASGI helper mirrors send arguments
+        self,
+        scope: Scope,
+        receive: Receive,
+        send: Send,
+        status_code: int,
+        code: str,
+        message: str,
+    ) -> None:
+        response = JSONResponse(
+            status_code=status_code,
+            content=build_error_payload(code, message, request_id_of(scope)),
+        )
+        await response(scope, receive, send)
 
 
 class LoopbackGuardMiddleware:
