@@ -50,10 +50,19 @@ import numpy as np
 import numpy.typing as npt
 
 from john_connor.anomaly_detection.features import (
+    _LOG1P_EXP_LIMIT,
+    _MIN_VARIANCE,
+    _NEGATIVE_SOFTPLUS,
+    _ZERO_TOLERANCE,
     FEATURE_COUNT,
     FEATURE_NAMES,
+    MAX_FEATURE_VALUE,
+    MAX_STANDARDIZED_VALUE,
+    SMOOTH_MARGIN,
     AnomalyFeatures,
     ReferenceModel,
+    _extraction_context,
+    _require_stat_tuple,
     extract_features,
     raw_contributions,
 )
@@ -70,6 +79,7 @@ __all__ = [
     "ReferenceDistribution",
     "score_against",
     "score_features",
+    "score_matrix_against",
 ]
 
 FloatVector = npt.NDArray[np.float64]
@@ -791,6 +801,14 @@ class ReferenceDistribution:
         """Score an already extracted feature vector (useful for batched pipelines)."""
         return score_features(features, self)
 
+    def score_many(self, vectors: npt.ArrayLike) -> npt.NDArray[np.float64]:
+        """Score a bounded matrix of vectors against this reference in one validated pass.
+
+        Equivalent to calling :meth:`score` per row, but the reference context and feature
+        statistics are validated once, which keeps the 512-vector payload budget (SPEC section 6.4).
+        """
+        return score_matrix_against(vectors, self)
+
     def contributions(self, features: AnomalyFeatures) -> tuple[float, ...]:
         """Return the calibrated raw intensity contributions of ``features``."""
         return raw_contributions(features, self)
@@ -1051,9 +1069,132 @@ def score_features(features: AnomalyFeatures, reference: ReferenceModel) -> floa
     return float(min(1.0, max(0.0, 1.0 - math.exp(-intensity))))
 
 
+_MATRIX_RANK: Final[int] = 2
+
+
 def score_against(vector: npt.ArrayLike, reference: ReferenceModel) -> float:
     """Extract features from ``vector`` and score them against ``reference``."""
     return score_features(extract_features(vector, reference), reference)
+
+
+def score_matrix_against(  # noqa: PLR0915 - vectorised kernel is one pass
+    vectors: npt.ArrayLike,
+    reference: ReferenceModel,
+) -> npt.NDArray[np.float64]:
+    """Score ``[n, d]`` vectors against ``reference`` with one vectorised pass.
+
+    Mathematically equivalent to :func:`score_against` per row; the five features, standardisation
+    and bounded score are computed with NumPy reductions across rows so a 512-vector payload stays
+    inside the SPEC section 6.4 budget.
+    """
+    matrix = np.array(vectors, dtype=np.float64, copy=False)
+    if (
+        matrix.ndim != _MATRIX_RANK
+        or matrix.shape[1] != int(reference.dimension)
+        or matrix.shape[0] < 1
+    ):
+        raise ValidationFailure(
+            "vectors must be a non-empty [n, dimension] finite matrix",
+            {"field": "vectors", "shape": list(matrix.shape)},
+        )
+    if not bool(np.isfinite(matrix).all()):
+        raise ValidationFailure("vectors contain a non-finite value", {"field": "vectors"})
+    context = _extraction_context(reference)
+    means = np.asarray(
+        _require_stat_tuple(reference.feature_mean, field="feature_mean"), dtype=np.float64
+    )
+    scales = np.asarray(
+        _require_stat_tuple(reference.feature_std, field="feature_std"), dtype=np.float64
+    )
+    weights = np.asarray(_require_stat_tuple(reference.weights, field="weights"), dtype=np.float64)
+    if bool(np.any(weights < 0.0)):
+        raise ValidationFailure("feature weights must be non-negative", {"field": "weights"})
+    if bool(np.any(scales <= 0.0)) or not bool(np.all(np.isfinite(scales))):
+        raise ValidationFailure("reference feature statistics are invalid", {"field": "scales"})
+
+    def _row_norm(values: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        scale = np.max(np.abs(values), axis=1)
+        safe = np.where(scale > 0.0, scale, 1.0)
+        scaled = values / safe[:, None]
+        result: npt.NDArray[np.float64] = np.asarray(
+            scale * np.sqrt(np.einsum("ij,ij->i", scaled, scaled)), dtype=np.float64
+        )
+        return result
+
+    norms = _row_norm(matrix)
+    norm_deviation = np.clip(
+        np.abs(norms - context.norm_mean) / context.norm_std, 0.0, MAX_FEATURE_VALUE
+    )
+    delta = matrix - context.mean
+    delta_norm = _row_norm(delta)
+    nonzero = delta_norm > _ZERO_TOLERANCE
+    unit = np.zeros_like(delta)
+    unit[nonzero] = delta[nonzero] / delta_norm[nonzero, None]
+    components = context.components
+    retained = int(components.shape[0])
+    coefficients = unit @ components.T
+    retained_energy = np.clip(np.einsum("ij,ij->i", coefficients, coefficients), 0.0, 1.0)
+    residual_energy = np.clip(1.0 - retained_energy, 0.0, 1.0)
+    precision = 1.0 / np.sqrt(
+        np.maximum(context.eigenvalues[:retained] + context.ridge, _MIN_VARIANCE)
+    )
+    mahalanobis = np.einsum("ij,j,ij->i", coefficients, precision * precision, coefficients)
+    if context.residual_dimension > 0:
+        mahalanobis = mahalanobis + residual_energy / max(
+            context.residual_variance + context.ridge, _MIN_VARIANCE
+        )
+    mean_shift = np.clip(delta_norm * np.sqrt(np.maximum(mahalanobis, 0.0)), 0.0, MAX_FEATURE_VALUE)
+    bins = retained + (1 if context.residual_dimension > 0 else 0)
+    energy = np.zeros((matrix.shape[0], bins), dtype=np.float64)
+    energy[:, :retained] = coefficients * coefficients
+    if context.residual_dimension > 0:
+        energy[:, retained] = residual_energy
+    energy_sum = energy.sum(axis=1)
+    valid_energy = energy_sum > 0.0
+    energy[valid_energy] /= energy_sum[valid_energy, None]
+    if bins > 1:
+        spectrum = np.asarray(context.spectrum, dtype=np.float64)
+        spectrum_sum = float(spectrum.sum())
+        right_cdf = (
+            np.cumsum(spectrum / spectrum_sum)[:-1]
+            if math.isfinite(spectrum_sum) and spectrum_sum > 0.0
+            else np.zeros(bins - 1)
+        )
+        left_cdf = np.cumsum(energy, axis=1)[:, :-1]
+        spectral_drift = np.clip(
+            np.abs(left_cdf - right_cdf).sum(axis=1) / float(bins - 1), 0.0, 1.0
+        )
+    else:
+        spectral_drift = np.zeros(matrix.shape[0], dtype=np.float64)
+    if context.entropy_normalizer > 0.0:
+        positive = energy > 0.0
+        logs = np.log(np.where(positive, energy, 1.0))
+        entropies = -np.sum(np.where(positive, energy * logs, 0.0), axis=1)
+        entropy_delta = np.clip(
+            np.abs(entropies - context.entropy) / context.entropy_normalizer, 0.0, 1.0
+        )
+    else:
+        entropy_delta = np.zeros(matrix.shape[0], dtype=np.float64)
+    mean_shift = np.where(nonzero, mean_shift, 0.0)
+    subspace_residual = np.where(nonzero, residual_energy, 0.0)
+    spectral_drift = np.where(nonzero, spectral_drift, 0.0)
+    entropy_delta = np.where(nonzero, entropy_delta, 0.0)
+    features = np.column_stack(
+        (norm_deviation, mean_shift, subspace_residual, spectral_drift, entropy_delta)
+    )
+    standardized = np.clip(
+        (features - means) / scales, -MAX_STANDARDIZED_VALUE, MAX_STANDARDIZED_VALUE
+    )
+    shifted = standardized - SMOOTH_MARGIN
+    softplus = np.where(shifted < _LOG1P_EXP_LIMIT, np.logaddexp(0.0, shifted), shifted)
+    excess = softplus - _NEGATIVE_SOFTPLUS
+    contributions = weights * excess * excess
+    intensity = contributions.sum(axis=1)
+    if not bool(np.isfinite(intensity).all()):
+        raise ValidationFailure("anomaly intensity is not finite", {"field": "score"})
+    scores = np.where(intensity <= 0.0, 0.0, 1.0 - np.exp(-np.maximum(intensity, 0.0)))
+    bounded: npt.NDArray[np.float64] = np.asarray(np.clip(scores, 0.0, 1.0), dtype=np.float64)
+    return bounded
 
 
 class ReferenceAnomalyDetector:
