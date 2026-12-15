@@ -136,8 +136,8 @@ def get_protocol_transport(
 )
 def submit_message(
     body: EnvelopeSubmit,
-    transport: Annotated[LocalTransport, Depends(get_protocol_transport)],
     _role: Annotated[Role, Depends(require_role(Role.OPERATOR))],
+    transport: Annotated[LocalTransport, Depends(get_protocol_transport)],
 ) -> MessageAcceptedResponse:
     """Delegate to the transport and project the delivery receipt."""
     payload = body.payload_bytes()
