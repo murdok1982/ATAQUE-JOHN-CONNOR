@@ -212,14 +212,72 @@ creates `EL-002+` with real `manifest_hash` and metrics; EL-001 is never edited 
 
 ---
 
+
+---
+
+### EL-002 - `EXP-S1-001` executed on local subjects (`moe_v7` → `moe_v8`)
+
+```yaml
+entry_id: EL-002
+logged_at_utc: 2026-12-15T18:45:00Z
+kind: RUN
+status: COMPLETED
+epistemic_claim: EXPERIMENTAL
+experiment: EXP-S1-001
+run_id: 01a27aee-85c3-7eef-a70e-984706556436
+manifest_hash: 1fa8fefa653b9745add531edac74c5f3d90a827090e5e1713ced9352add39317
+manifest_digest: 26109cf331cff6b7519621cbc7baeb797007b158dd32ce6476cea374ab45dc1a
+metric_results_hash: 4bd7d2430be7cf3a3dda22593dcee11332e6eefea049015d0d7c2c5b04721536
+seed: 0
+subject_models:
+  - moe_v7 (weights_digest abae5528c4467d53a1183fe2a37c75e7b6f1ff7af954b38fc4d1023ad0f4dbba, config_digest 464be5f19ae45ed05f28d575ffc780a8bc302bb3bd73ba2907305d0abccaefe2, 2623296 params)
+  - moe_v8 (weights_digest c33b099430321fe7224d53db42525cfd7d540f460bfb9b7b0538e767eee522c2, config_digest d070fe446f417de8d612c815df237d8bc969f018c2dc1f65f9501978868d5dde, 2672576 params)
+datasets:
+  - SPS-1 (dataset_hash 70227f24824c7ef4194342a49316684d6f7fab8d23fbcdd7764afc52a0959ffe)
+  - Perturb-1 (case digest pinned in manifest)
+environment: "as EL-000; Python 3.12.16; torch 2.15.0; transformers 5.25.0; CPU float32; threads 4; offline"
+command: "scripts/py in-process run_stage1_experiment_full(container, definition, seed=0, config={}) against data root /tmp/opencode/jc-stage1-evidence-v2"
+duration_s: 22.43
+metrics:
+  H1_linear_alignability: REFUTED (B3 dimension-permutation control 0.9999866 matches affine R2 0.9999799; pre-registered shortcut)
+  H2_rotation_like_alignment: SUPPORTED (orthogonal R2 0.9999801, affinity gap < 0.05)
+  H3_structural_decoding: REFUTED (probe_top1 0.1083 [0.0583, 0.1667], B2 byte-ngram 0.3833 [0.3, 0.4667], delta -0.2750 [−0.3583, −0.1917], n=120)
+  adapter_affine: r2_instance 0.9999799, r2_family 0.9999775, params 4160
+  adapter_orthogonal: r2_instance 0.9999801, r2_family 0.9999777, params 4096
+  adapter_cca_projection: r2_instance 0.9999799, r2_family 0.9999775, params 12416
+  adapter_mlp_shallow: r2_instance 0.9956017, r2_family 0.9953952, params 8320
+  adapter_identity: r2_instance 0.9999803, r2_family 0.9999777, params 0
+  similarity: cka_linear 0.9999962, svcca 0.9999877, cca 0.9999790 (pooled states, n=384)
+  controls: B1_random_init -0.3917 (n=45), B3_permutation 0.9999866 (n=45), B4_pooled_identity 0.9999918 (n=45)
+  H5_manipulation_detection: NOT_SUPPORTED (target_fpr 0.05, clean_fpr 0.0444, mean-shift TPR 0.0 at 2σ and 4σ, precision 0.9891, recall 0.2370, F1 0.3824, ROC-AUC 0.5604)
+  H6_controls_within_threat_model: SUPPORTED_WITHIN_THREAT_MODEL (benign replay FPR 0.0208; T-01 in-distribution residual undetectable by construction)
+  performance: defense scoring 0.374 ms/vector; peak RSS 873132 kB (host observations, excluded from manifest metric digest)
+artifacts:
+  - report_dir /tmp/opencode/jc-stage1-evidence-v2/data/reports/01a27aee-85c3-7eef-a70e-984706556436
+  - figures: retrieval-vs-baseline.svg, cka-heatmap.svg, reliability.svg, adapter-r2.svg
+anomalies:
+  - "Near-identity geometry dominates (identity R2 0.99998) and the B3 permutation control matches affine; H1 is therefore REFUTED under the pre-registered falsification rule. High geometric similarity is not semantic equivalence."
+  - "H5 NOT_SUPPORTED: the calibrated detector at 5% FPR did not detect the synthetic mean-shift sweep on pooled v8 states; residual T-01 limitation stands."
+limitations:
+  - "Micro-scale subjects (2.6M params, 64d, 2 layers) — no claim about frontier LLMs."
+  - "Uncertain training provenance; checkpoints are EXPERIMENTAL."
+  - "JCByteTokenizer maps bytes 0..255; vocabulary mismatch is a first-order threat."
+  - "Architectural difference (8 vs 9 experts) is not eliminated; shared ancestry may dominate."
+  - "Single host, float32, 4 threads, CPU-only."
+  - "Small n (58 protocol / 45 observed instance-disjoint test sequences; benchmark n=120 test rows)."
+  - "T-01 residual in-distribution manipulation is undetectable by construction; detection is not prevention."
+  - "Semantic is structural: category recovery over byte patterns is not language understanding."
+supersedes: none
+verified_by: "@builder + @qa-verifier — tests/e2e/test_stage1_experiment.py --runslow, AC-35 reproducibility test, report limitations present"
+```
+
 ## 3. LOG STATISTICS (auto-updated by the runner, maintained manually until JC-090)
 
 | Kind | Count | Completed | Failed | Void |
 | :--- | :--- | :--- | :--- | :--- |
 | ENVIRONMENT | 1 | 0 (OBSERVED) | 0 | 0 |
-| RUN | 1 | 0 (PLANNED) | 0 | 0 |
+| RUN | 2 | 1 (EL-002) | 0 | 0 |
 | CALIBRATION | 0 | 0 | 0 | 0 |
 | INCIDENT | 0 | 0 | 0 | 0 |
 
-**Claims supported by this log so far:** `0`. No metric has been produced. No hypothesis has been tested.
-Any document in this repository that implies otherwise is in error.
+**Logged completed runs:** `1` (`EL-002`). H1 and H3 are `REFUTED`; H2 is `SUPPORTED` (geometric only); H5 is `NOT_SUPPORTED`; H6 holds within the declared threat model. All results remain `EXPERIMENTAL` and carry the eight mandatory limitations; no claim about frontier models or semantic understanding is supported.
