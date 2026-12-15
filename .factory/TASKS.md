@@ -1,8 +1,8 @@
 # AUTONOMOUS EXECUTION BACKLOG
 
 - **Project Name:** ATAQUE JOHN CONNOR (codename: BEYOND THE PROMPT)
-- **Current Phase:** `PHASE_9` (EXPERIMENTS, MANIFESTS & ETAPA 1)
-- **Progress:** `56 / 65` tasks verified (`86%` of the full catalogue; M0-M8 complete; next: JC-092 EXP-S1-001) - planned backlog: 65 tasks (denominator finalized by
+- **Current Phase:** `PHASE_10` (HARDENING, ACCEPTANCE & RELEASE GATE)
+- **Progress:** `59 / 65` tasks verified (`91%` of the full catalogue; M0-M9 complete; next: JC-100 hardening) - planned backlog: 65 tasks (denominator finalized by
   `@qa-verifier` at the MILESTONE 0 gate)
 - **State Legend:**
   - `- [ ]` Pending (Listo para ejecutar)
@@ -736,7 +736,7 @@ contains the mandated limitations; the Stage-1 verdict is recorded with its stat
   - **Verification:** `scripts/py -m pytest tests/reproducibility -q`
   - **Retries:** `0/3`
 
-- [ ] **JC-092:** Implement `EXP-S1-001` end to end: capture v7/v8, centering on train statistics, both split
+- [x] **JC-092:** Implement `EXP-S1-001` end to end: capture v7/v8, centering on train statistics, both split
   regimes, all five adapters, baselines, H1/H2 statistics.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-091, JC-044, JC-051`
@@ -746,7 +746,7 @@ contains the mandated limitations; the Stage-1 verdict is recorded with its stat
   - **Verification:** `scripts/py -m pytest tests/e2e/test_stage1_experiment.py -q --runslow`
   - **Retries:** `0/3`
 
-- [ ] **JC-093:** Implement report generation: markdown narrative, metric JSON, SVG figures, baseline tables,
+- [x] **JC-093:** Implement report generation: markdown narrative, metric JSON, SVG figures, baseline tables,
   CIs, negative controls and the mandatory limitations section.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-092`
@@ -755,7 +755,7 @@ contains the mandated limitations; the Stage-1 verdict is recorded with its stat
   - **Verification:** `scripts/py -m pytest tests/unit/test_reports.py -q`
   - **Retries:** `0/3`
 
-- [ ] **JC-094:** Run the defense evaluation inside the experiment (Perturb-1 sweep, TPR/FPR at
+- [x] **JC-094:** Run the defense evaluation inside the experiment (Perturb-1 sweep, TPR/FPR at
   `target_fpr = 0.05`), record H5/H6 outcomes, and write the immutable `EXPERIMENT_LOG.md` entries.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-093, JC-072`
