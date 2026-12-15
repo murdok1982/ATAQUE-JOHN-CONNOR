@@ -129,7 +129,11 @@ exclude_lines = [
   "pragma: no cover",
   "if TYPE_CHECKING:",
   "raise NotImplementedError",
+  "^\\s*\\.\\.\\.\\s*$",
 ]
 
 [tool.bandit]
 exclude_dirs = ["tests", "dashboard", "artifacts", ".venv"]
+# B101: asserts guard post-validation invariants (e.g. RETURNING row, signed envelope fields); they
+# are not input validation. All external inputs are validated by Pydantic/explicit checks.
+skips = ["B101"]
