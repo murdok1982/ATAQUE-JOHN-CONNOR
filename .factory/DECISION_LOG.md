@@ -535,3 +535,32 @@ volume because it cannot express `0600`/`0700`.
 
 A second runtime (worker, scheduler) appears, or keys must be delegated to an external KMS (explicitly out
 of scope for the local v1).
+
+
+---
+
+## ADR-013 - Pipeline entrante, bundles forenses y evaluación defensiva sin auto-autorización
+
+- **Status:** ACCEPTED (2026-12-15)
+- **Context:** JC-075/080/094 requerían componer verifier, política, anomalía y evidencia sin que el
+  payload pudiera ampliar su propia autorización ni que el pipeline escribiera estado de gobernanza.
+- **Decision:** `DefensePipeline.evaluate` es de solo lectura sobre `policies`/`trust_policies`: emite
+  decisión, evento y entrada de auditoría; la anomalía se evalúa solo tras un ALLOW previo y se
+  reinyecta como señal que únicamente puede estrechar. El decoder queda fuera del grafo de imports de
+  `defense/` (test de capas). Los bundles forenses son directorios inmutables con `payload.json` +
+  `manifest.json` y verificador offline sin SQLite; se documenta que la cadena de hashes no es firma.
+- **Consequences:** T-07 se cumple estructuralmente; una decisión ALLOW no implica entrega si la
+  anomalía o la política posterior la estrechan. La evaluación Perturb-1 de EL-002 resultó
+  `NOT_SUPPORTED` y se conserva como resultado negativo.
+
+## ADR-014 - Cobertura de seguridad: objetivo 95 % no alcanzado, deuda declarada
+
+- **Status:** ACCEPTED (residual debt, 2026-12-15)
+- **Context:** La compuerta global de cobertura ≥ 85 % se cumple (87.6 % antes de las últimas pruebas).
+  El objetivo de 95 % para `protocol, defense, provenance, trust, policy, forensics` no se alcanzó tras
+  añadir pruebas adversariales de validación, export/verify y pipeline.
+- **Decision:** No se usa `omit`, `pragma: no cover` ni exclusiones artificiales para inflar la cifra.
+  Solo se excluyen líneas no ejecutables `...` de Protocols y bloques `TYPE_CHECKING`. La brecha se
+  registra en `TASKS.md` (JC-102 en progreso), `ITERATION_LOG.md` y `IMPLEMENTATION_STATUS.md`.
+- **Consequences:** El Exit Gate completo queda condicionado a cerrar JC-102; el resto de compuertas
+  (ACs, UI, seguridad 0 CRITICAL/HIGH, offline, rendimiento, documentación) se reportan por separado.
