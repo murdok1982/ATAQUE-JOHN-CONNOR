@@ -336,3 +336,19 @@ M0 -> M1 -> M2 -> M3 -> M4 -> M5 -> M6 -> M7 -> M8 -> M9 -> M10
 
 **Definition of a bad outcome:** an over-claim. A report that says "models communicate through a universal
 latent language" is a failure regardless of the metrics.
+
+
+---
+
+## CIERRE DE IMPLEMENTACIÓN (2026-12-15) — estado real
+
+- M0–M9: implementados, probados y ejecutados (`EXP-S1-001` = EL-002, estado `EXPERIMENTAL`).
+- M10: compuertas ejecutadas (offline, seguridad, rendimiento, documentación, aceptación).
+  - Cobertura global ≥ 85 %: **PASS**.
+  - Cobertura de módulos críticos de seguridad objetivo 95 %: **PARCIAL** (por debajo del objetivo; deuda
+    técnica declarada en `ITERATION_LOG.md`; no se oculta ni se simula).
+  - `pip-audit` offline: herramienta sin modo offline; se documenta el límite y se ejecutan los controles
+    offline sustitutos (locks hash-pinned, escaneo de dependencias prohibidas, bandit, secret scan).
+- M7/M8 (cross-architecture / multimodal): **blocked** por ausencia de artefactos locales; no se simulan.
+- Resultados científicos: H1 `REFUTED`, H2 `SUPPORTED` (solo geométrico), H3 `REFUTED`, H5 `NOT_SUPPORTED`,
+  H6 `SUPPORTED_WITHIN_THREAT_MODEL`; todos `EXPERIMENTAL` y con las ocho limitaciones obligatorias.
