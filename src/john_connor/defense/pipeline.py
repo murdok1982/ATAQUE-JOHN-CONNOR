@@ -379,7 +379,7 @@ class DefensePipeline:
         self._detector = ReferenceAnomalyDetector() if detector is None else detector
         self._max_payload_bytes = max_payload_bytes
 
-    def evaluate(  # noqa: PLR0911 - fail-closed gate sequence
+    def evaluate(  # noqa: PLR0911, PLR0912, PLR0915 - fail-closed gate sequence
         self,
         envelope: JCLPEnvelope | bytes | bytearray | memoryview,
         payload: bytes | bytearray | memoryview | None,
@@ -513,7 +513,11 @@ class DefensePipeline:
                     reason_code=ReasonCode.MODEL_INCOMPATIBLE,
                     explanation="payload width does not match the recipient reference distribution",
                 )
-            scores = [score_against(row, reference) for row in vector_rows]
+            score_many = getattr(reference, "score_many", None)
+            if callable(score_many):
+                scores = np.asarray(score_many(vector_rows), dtype=np.float64)
+            else:
+                scores = np.asarray([score_against(row, reference) for row in vector_rows])
             worst_index = int(np.argmax(scores))
             anomaly_score = float(scores[worst_index])
             features = extract_features(vector_rows[worst_index], reference)
