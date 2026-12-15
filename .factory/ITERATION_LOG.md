@@ -211,3 +211,31 @@ moe_v7 smoke (local_files_only, sockets denied)   -> 2,623,296 params, 3x[1,5,64
 
 **Next iteration:** `JC-010` (settings + logging), `JC-011` (domain entities + app factory), `JC-012`
 (SQLite schema/migrations), then registry ingestion of `moe_v7`.
+
+
+---
+
+## Iteration 8 - Scientific execution, defense pipeline, API/dashboard, hardening (2026-12-15)
+
+- **Phase:** PHASE_7 -> PHASE_10
+- **Iteration status:** `COMPLETE_WITH_DECLARED_COVERAGE_DEBT`
+- **Tasks completed:** JC-070..JC-075, JC-080..JC-084, JC-090..JC-094, JC-100, JC-101, JC-103, JC-104. Remaining: JC-102 (`[~]`, security coverage 91.79 % < 95 %), JC-105 (`[~]`, Exit Gate depends on JC-102).
+- **Files inspected:** repository tree, `.factory/*`, `pyproject.toml`, locks, scripts, models README, all src/tests suites.
+- **Files added/modified:** defense pipeline/verifier/anomaly/forensics export; API routes/schemas/security; dashboard_static buildless console; experiments (EXP-S1-001, reports, defense evaluation, dispatch); decoding service; vectorised anomaly scoring; docs (README.md, README.es.md, docs/operator-guide.md, docs/limitations.md, IMPLEMENTATION_STATUS.md); tests across unit/integration/security/offline/performance/regression/acceptance/e2e/reproducibility; `.bandit`; scripts/verify.sh.
+- **Tests executed:**
+  - `bash scripts/verify.sh` → exit 0 (ruff, format, mypy strict 147 files, bandit, full pytest).
+  - `scripts/py -m pytest tests/e2e/test_stage1_experiment.py -q --runslow` → 1 passed (real `moe_v7`/`moe_v8`).
+  - `scripts/py -m pytest tests/reproducibility/test_reproducibility_manifest.py::test_exp_s1_001_deterministic_manifest_and_limits -q` → 1 passed (two independent real runs, identical metric_results_hash; 8 mandated limitations in reports).
+  - `scripts/py -m pytest -q --cov=src/john_connor --cov-fail-under=85` → green; global coverage 88.43 %.
+  - `scripts/py -m pytest tests/offline tests/acceptance tests/unit/test_adapter_affine.py tests/unit/test_audit_chain.py tests/security/test_pickle_ban.py -q` → green.
+  - `scripts/py -m pytest tests/performance tests/regression -q` → green (cold start, API p95, ingest, affine fit, vectorised anomaly scoring 512 vectors within budget).
+  - `bash scripts/audit.sh` → exit 0 (offline audit; `pip-audit` has no offline mode).
+- **Scientific result (`EL-002`, `EXPERIMENTAL`):** run_id `01a27aee-85c3-7eef-a70e-984706556436`, identity digest `1fa8fefa653b9745add531edac74c5f3d90a827090e5e1713ced9352add39317`, metric_results_hash `4bd7d2430be7cf3a3dda22593dcee11332e6eefea049015d0d7c2c5b04721536`. H1 REFUTED (B3 permutation control matches affine), H2 SUPPORTED geometrically, H3 REFUTED (probe below B2), H5 NOT_SUPPORTED (Perturb-1 mean-shift TPR 0 at 5 % FPR), H6 SUPPORTED_WITHIN_THREAT_MODEL. Report in `/tmp/opencode/jc-stage1-evidence-v2/data/reports/01a27aee-85c3-7eef-a70e-984706556436`.
+- **Defects found & fixed during iteration:**
+  - Circular import `defense/__init__ -> pipeline -> policy.engine -> defense.decision` → lazy pipeline exports (pattern already used by experiments/trust).
+  - API Host/Origin guard skipped when `allow_non_loopback=True` → guard now always enforces Host/Origin allowlist and body cap.
+  - `score_many` prototype slower than scalar loop → vectorised feature/score kernel (~4.8 ms for 512x64, <60 ms budget).
+  - Defense/perf test expectation bugs (n rows 540/1152, 512-vector measurement, B3 falsification shortcut) corrected before commit.
+- **Failures / blockers:** JC-102 security-package coverage target 95 % not met (91.79 % aggregate); JC-105 Exit Gate therefore partial. No CRITICAL/HIGH security findings. Scientific hypotheses H1/H3/H5 negative and retained.
+- **Risks updated:** R-01 T-01 in-distribution residual; R-02 local root can rewrite DB (detected); R-05 socket monkeypatch not OS isolation; R-06 security coverage below target.
+- **Next steps:** add adversarial branch tests for `policy/rules.py`, `policy/engine.py`, `provenance/keys.py`, `protocol/transport.py`, `defense/pipeline.py` and `defense/verifier.py` to close JC-102 (≥95 % per security package), then re-run JC-105 Exit Gate and update SECURITY_AUDIT/ACCEPTANCE_CRITERIA.
