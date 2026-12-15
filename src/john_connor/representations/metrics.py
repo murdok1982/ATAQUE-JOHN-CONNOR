@@ -485,7 +485,11 @@ def _pca_from_matrix(matrix: FloatMatrix, n_components: int | None) -> PCAResult
             "PCA is undefined for a matrix with zero total variance",
             {"field": "X", "n_samples": n_samples, "n_features": n_features},
         )
-    _, singular_scaled, right = np.linalg.svd(centered / scale, full_matrices=False)
+    scaled = centered / scale
+    # Subnormal residuals relative to the dominant scale are numerically zero and make some LAPACK
+    # drivers emit divide-by-zero RuntimeWarnings; flush them before the SVD.
+    scaled[np.abs(scaled) < float(np.finfo(np.float64).tiny)] = 0.0
+    _, singular_scaled, right = np.linalg.svd(scaled, full_matrices=False)
     singular = singular_scaled * scale
     available = int(singular.size)
     if n_components is None:
