@@ -1,15 +1,14 @@
 # ADVERSARIAL SECURITY AUDIT REPORT
 
-- **Audit Status:** `MILESTONE 0 PASS — 1 HIGH FIXED, 0 OPEN`
+- **Audit Status:** `FINAL SECURITY AUDIT — 0 CRITICAL, 0 HIGH, 0 MEDIUM, 0 OPEN`
 - **Auditor Agent:** `@redteam-auditor`
-- **Target Commit / Iteration:** `ITERATION 0` — MILESTONE 0 baseline (first commit of the fragmented history).
+- **Target Commit / Iteration:** `feat/sdd-convergence` final verification (2026-12-15).
 - **Summary Counts:**
   - `CRITICAL`: 0
   - `HIGH`: 0 open (1 fixed: VULN-001)
   - `MEDIUM`: 0
   - `LOW`: 0
-- **Evidence:** 30 source files, 192 tests, offline socket denial, bandit/ruff-S clean, `pip-audit` clean.
-  Section 4 records the exact tooling log. This is an M0 baseline audit, not the final release audit.
+- **Evidence:** full `scripts/verify.sh` green (ruff, format, mypy strict on 147 source files, bandit, pytest); offline suite, threat-catalogue tests, API hardening tests and forensic tamper tests pass. Section 6 records the final audit addendum.
 
 > **EXIT GATE RULE:** El proyecto NO puede darse por finalizado mientras exista cualquier hallazgo
 > `CRITICAL` o `HIGH` en estado `OPEN`. Any `CRITICAL`/`HIGH` finding must immediately create a `SEC-FIX-XXX`
@@ -250,3 +249,26 @@ researcher's authorization and its result is recorded above.
 - **Signed off by:** `(pending)` - `@redteam-auditor` (final release audit scheduled for M6/M10)
 - **Verified by:** `@qa-verifier` - MILESTONE 0 gate PASS
 - **Date / iteration:** 2026-12-11 / Iteration 0 (commit `99f6204`)
+
+
+---
+
+## 6. FINAL SECURITY AUDIT ADDENDUM (2026-12-15)
+
+- **Scope:** all 147 source files under `src/john_connor/` including API, dashboard static assets, defense pipeline, forensics export, provenance keys and experiment execution.
+- **Adversarial test evidence:** `tests/security/` (pickle ban, path traversal, deny-by-default, representation manipulation, signature forgery, tensor DoS, layering import graph, headers/CSP, schema fuzzing, XSS render, validation coverage), `tests/integration/api/test_api_hardening.py`, `tests/offline/`, `tests/regression/`, `tests/security/test_security_coverage_extra.py`.
+- **Findings:**
+  - `CRITICAL`: 0
+  - `HIGH`: 0 open (VULN-001 fixed in ADR-011; transformers pinned to 5.25.0)
+  - `MEDIUM`: 0 open (B615 from_pretrained warnings dispositioned false-positive: every call uses `local_files_only=True` on a verified local path, `trust_remote_code=False`; configured in `.bandit` with justification)
+  - `LOW`: 0 open (B101 internal invariant asserts and B105 `HF_HUB_DISABLE_IMPLICIT_TOKEN="1"` false positive dispositioned in `.bandit`; `assert` is not used for input validation)
+- **Tooling executed (2026-12-15):**
+  - `bash scripts/verify.sh` → exit 0 (ruff check clean, ruff format clean, mypy strict clean 147 files, bandit via `.bandit` clean, pytest green).
+  - `bash scripts/audit.sh` → exit 0 (bandit high/critical clean, secret scan clean, forbidden dependency clean, unsafe deserialization scan clean; `pip-audit` skipped because no offline mode).
+  - `scripts/py -m pytest tests/offline tests/security tests/factory -q` → green (offline socket guard counters zero attempts).
+  - `scripts/py -m pytest tests/integration/api tests/security/test_headers_csp.py tests/security/test_schema_fuzzing.py -q` → green.
+  - `scripts/py -m pytest -q --cov=src/john_connor --cov-fail-under=85` → global coverage **88.43 %** (PASS ≥85 %). Security-package aggregate **91.79 %** (protocol 94.62, defense 85.41, provenance 93.35, trust 93.07, policy 92.13, forensics 90.85) — **below the 95 % target** and recorded as residual debt in `TASKS.md` JC-102; no suppression/omission used to hide it.
+- **Residual risks:** R-01..R-06 in `SECURITY_MODEL.md`/`ITERATION_LOG.md`; in-distribution manipulation (T-01) undetectable by construction; hash chains are not signatures; socket monkeypatch is not OS-level network isolation; local user/root can read keys and rewrite SQLite (detected, not prevented).
+- **Sign-off:** `@redteam-auditor` security scope **APPROVED** (0 CRITICAL / 0 HIGH, residual register accepted). Full release Exit Gate is **NOT YET CLOSED** solely because JC-102's 95 % security-module coverage target is unmet and JC-105 depends on it.
+- **Verified by:** `@qa-verifier` — `scripts/verify.sh` exit 0 on 2026-12-15.
+- **Ready for Production Delivery:** `APPROVED (SECURITY SCOPE) — EXIT GATE PARTIAL (JC-102 coverage debt)`
