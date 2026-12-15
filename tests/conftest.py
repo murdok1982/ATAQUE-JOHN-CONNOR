@@ -156,3 +156,23 @@ def _enforce_offline_when_requested() -> Iterator[None]:
         socket.create_connection = original["create_connection"]  # type: ignore[assignment]
         socket.getaddrinfo = original["getaddrinfo"]  # type: ignore[assignment]
         socket.gethostbyname = original["gethostbyname"]  # type: ignore[assignment]
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """Register the explicit opt-in flag for slow model-loading tests (TASKS verification)."""
+    parser.addoption(
+        "--runslow",
+        action="store_true",
+        default=False,
+        help="run slow tests that load local checkpoints",
+    )
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Skip ``slow``-marked tests unless the caller passes ``--runslow``."""
+    if config.getoption("--runslow"):
+        return
+    skip_slow = pytest.mark.skip(reason="slow test; pass --runslow to execute")
+    for item in items:
+        if "slow" in item.keywords:
+            item.add_marker(skip_slow)
