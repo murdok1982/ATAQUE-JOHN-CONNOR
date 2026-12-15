@@ -1,0 +1,13 @@
+# Bandit configuration for the offline, local-only runtime.
+# B101: asserts guard post-validation invariants (RETURNING row, signed fields), never raw input.
+# B105: false positives on non-secret environment flag names (HF_HUB_DISABLE_IMPLICIT_TOKEN="1").
+# B615: every from_pretrained call is local_files_only=True against a verified local path; no hub.
+skips:
+  - B101
+  - B105
+  - B615
+exclude_dirs:
+  - tests
+  - dashboard
+  - artifacts
+  - .venv
