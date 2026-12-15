@@ -23,7 +23,11 @@ from john_connor.storage.db import Database
 
 pytestmark = pytest.mark.integration
 
-EXPECTED_CSP = "default-src 'none'; frame-ancestors 'none'"
+EXPECTED_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
+    "require-trusted-types-for 'script'"
+)
 EXPECTED_PERMISSIONS = "camera=(), microphone=(), geolocation=()"
 FORBIDDEN_SECRET_MARKERS = (
     "-----begin",
