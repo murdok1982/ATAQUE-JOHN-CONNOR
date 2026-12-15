@@ -1,8 +1,8 @@
 # AUTONOMOUS EXECUTION BACKLOG
 
 - **Project Name:** ATAQUE JOHN CONNOR (codename: BEYOND THE PROMPT)
-- **Current Phase:** `PHASE_8` (API SURFACE COMPLETION & DASHBOARD CRAFT)
-- **Progress:** `51 / 65` tasks verified (`78%` of the full catalogue; M0-M7, JC-090..JC-091 verified; next: JC-080) - planned backlog: 65 tasks (denominator finalized by
+- **Current Phase:** `PHASE_8` (DASHBOARD CRAFT)
+- **Progress:** `53 / 65` tasks verified (`82%` of the full catalogue; M0-M8 API surface complete; next: JC-082 dashboard) - planned backlog: 65 tasks (denominator finalized by
   `@qa-verifier` at the MILESTONE 0 gate)
 - **State Legend:**
   - `- [ ]` Pending (Listo para ejecutar)
@@ -656,7 +656,7 @@ signature in that order; no tensor is touched before verification; the audit cha
 > Rationale: shipping a UI before decision semantics are stable would let the console display security
 > states that the backend does not guarantee.
 
-- [ ] **JC-080:** Implement the remaining API routes: adapters, compatibility, protocol monitor, decoding,
+- [x] **JC-080:** Implement the remaining API routes: adapters, compatibility, protocol monitor, decoding,
   defense (events/trust/policies), forensics, experiments, reports, and gap-free Pydantic schemas.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-075`
@@ -667,7 +667,7 @@ signature in that order; no tensor is touched before verification; the audit cha
   - **Verification:** `scripts/py -m pytest tests/integration/api -q`
   - **Retries:** `0/3`
 
-- [ ] **JC-081:** Harden the API surface: OpenAPI 3.1 completeness, field-level `422`, rate limits with
+- [x] **JC-081:** Harden the API surface: OpenAPI 3.1 completeness, field-level `422`, rate limits with
   `Retry-After`, CSP/headers, CORS disabled, and the zero-leak error envelope.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-080`
