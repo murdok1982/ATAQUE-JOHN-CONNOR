@@ -33,7 +33,7 @@ from john_connor.models.entities import (
     ProvenanceStatus,
     SourceKind,
 )
-from john_connor.policy.defaults import allow_rule
+from john_connor.policy.defaults import allow_rule, deny_rule
 from john_connor.protocol.envelope import AuthorizationScope, JCLPEnvelope, TensorSchema
 from john_connor.protocol.nonce import NonceCache, new_nonce
 from john_connor.protocol.signing import InMemoryKeyRegistry, sign_envelope
@@ -335,3 +335,108 @@ def test_forensics_bundle_verifies_offline_and_detects_tamper(stack: Stack, tmp_
     tampered = verify_bundle(exported.directory)
     assert not tampered.valid
     assert tampered.reason in {"PAYLOAD_HASH_MISMATCH", "AUDIT_CHAIN_BROKEN"}
+
+
+def _raw_envelope(
+    raw: bytes,
+    *,
+    sender_model_id: str = SENDER_MODEL,
+    recipient_model_id: str = RECIPIENT_MODEL,
+    adapter_id: uuid.UUID | None = None,
+    shape: tuple[int, ...] = (4, 8),
+    sender_identity: str = SENDER,
+    recipient_identity: str = RECIPIENT,
+) -> JCLPEnvelope:
+    envelope = JCLPEnvelope(
+        protocol_version=1,
+        message_id=uuid.uuid4(),
+        sender_identity=sender_identity,
+        recipient_identity=recipient_identity,
+        sender_model_id=uuid.UUID(sender_model_id),
+        recipient_model_id=uuid.UUID(recipient_model_id),
+        adapter_id=adapter_id,
+        representation_type="hidden_state",
+        tensor_schema=TensorSchema(dtype="float32", shape=shape, encoding="safetensors"),
+        semantic_task="latent-transfer",
+        timestamp=NOW,
+        expires_at=NOW + timedelta(seconds=300),
+        nonce=new_nonce(),
+        payload_hash=hashlib.sha256(raw).hexdigest(),
+        authorization_scope=AuthorizationScope(
+            capabilities=("latent.deliver",), max_uses=1, issued_by=sender_identity
+        ),
+    )
+    return sign_envelope(envelope, PRIVATE_KEY)
+
+
+def test_malformed_safetensors_payload_denied_after_verification(stack: Stack) -> None:
+    _allow(stack.repositories)
+    raw = b"not-a-valid-safetensors-payload"
+    outcome = stack.pipeline.evaluate(_raw_envelope(raw), raw, reference=stack.reference)
+    assert not outcome.allowed
+    assert outcome.decision.reason_code.value == "POLICY_DENY"
+    events, _ = stack.repositories.events.list()
+    assert any(event.category == "SHAPE_INVALID" for event in events)
+
+
+def test_reference_width_mismatch_and_unknown_model_and_adapter(stack: Stack) -> None:
+    _allow(stack.repositories)
+    clean = stack.clean[:4]
+    envelope, raw = _quote(clean)
+    narrow = ReferenceDistribution.fit(stack.clean[:, :4])
+    width = stack.pipeline.evaluate(envelope, raw, reference=narrow)
+    assert not width.allowed
+    events, _ = stack.repositories.events.list()
+    assert any(event.category == "MODEL_INCOMPATIBLE" for event in events)
+
+    unknown = _raw_envelope(
+        _payload(clean),
+        sender_model_id="00000000-0000-7000-8000-0000000000ff",
+    )
+    model_result = stack.pipeline.evaluate(unknown, _payload(clean), reference=stack.reference)
+    assert not model_result.allowed
+    events, _ = stack.repositories.events.list()
+    assert any(event.category == "MODEL_UNKNOWN" for event in events)
+
+    adapter_env = _raw_envelope(
+        _payload(clean),
+        adapter_id=uuid.UUID("00000000-0000-7000-8000-0000000000ee"),
+    )
+    adapter_result = stack.pipeline.evaluate(
+        adapter_env, _payload(clean), reference=stack.reference
+    )
+    assert not adapter_result.allowed
+    events, _ = stack.repositories.events.list()
+    assert any(event.category == "ADAPTER_UNKNOWN" for event in events)
+
+
+def test_quarantined_subject_and_explicit_policy_deny(stack: Stack) -> None:
+    _allow(stack.repositories)
+    stack.repositories.trust.upsert(SENDER, "sender", 0.1, "quarantined", "operator_quarantine")
+    clean = stack.clean[:4]
+    envelope, raw = _quote(clean)
+    quarantined = stack.pipeline.evaluate(envelope, raw, reference=stack.reference)
+    assert not quarantined.allowed
+    assert quarantined.decision.reason_code.value == "TRUST_QUARANTINED"
+    events, _ = stack.repositories.events.list()
+    assert any(
+        event.category == "SUBJECT_QUARANTINED" and event.severity == "HIGH" for event in events
+    )
+
+    # Restore a trusted posture, then an explicit deny rule denies at the pre-anomaly policy gate.
+    stack.repositories.trust.upsert(
+        SENDER, "sender", 0.9, "trusted", "operator_override", expected_version=1
+    )
+    rule = deny_rule("deny-all-explicit", priority=20)
+    stack.repositories.policies.create(
+        name=rule.name, version=1, priority=20, effect="deny", match={}, conditions={}, enabled=True
+    )
+    envelope2, raw2 = _quote(clean)
+    denied = stack.pipeline.evaluate(
+        envelope2,
+        raw2,
+        reference=stack.reference,
+        actor_role="operator",
+    )
+    assert not denied.allowed
+    assert denied.decision.reason_code.value == "POLICY_DENY"
