@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -513,3 +514,86 @@ def test_builders_reject_non_definitions_and_agree_on_the_identity() -> None:
     )
     assert pre_registration.identity.identity_digest == _manifest().identity_digest
     assert pre_registration.identity.environment == _environment()
+
+
+@pytest.mark.reproducibility
+def test_exp_s1_001_deterministic_manifest_and_limits(tmp_path: Path) -> None:
+    """AC-35: EXP-S1-001 reruns deterministically and the report carries mandated limitations."""
+    import os
+    from pathlib import Path as _Path
+
+    from john_connor.bootstrap import build_container
+    from john_connor.config.defaults import DEFAULT_MODEL_ROOT
+    from john_connor.config.settings import JCSettings
+    from john_connor.core.ids import uuid7
+    from john_connor.experiments.definition import ExperimentDefinition, Stage
+    from john_connor.experiments.exp_s1_001 import run_stage1_experiment_full
+
+    model_root = _Path(os.environ.get("JC_MODEL_ROOT", str(DEFAULT_MODEL_ROOT)))
+    for subject in ("moe_v7", "moe_v8"):
+        if not (model_root / subject / "model.safetensors").is_file():
+            pytest.skip(f"local subject {subject} unavailable under {model_root}")
+
+    def _run(root: Path):
+        settings = JCSettings.load(
+            data_dir=root / "data",
+            artifact_dir=root / "artifacts",
+            key_dir=root / "keys",
+            model_root=model_root,
+        )
+        container = build_container(settings)
+        try:
+            clock = container.clock
+            definition = ExperimentDefinition(
+                id=str(uuid7(clock)),
+                slug="EXP-S1-001",
+                title="EXP-S1-001 deterministic rerun",
+                stage=Stage.STAGE_1,
+                hypothesis_refs=("H1", "H2", "H3", "H5", "H6"),
+                design={"dataset": "SPS-1", "primary_layer": 2},
+                tolerance=1e-9,
+                created_at=clock.now(),
+            ).lock()
+            container.repositories.experiments.add(definition)
+            return run_stage1_experiment_full(
+                container,
+                definition,
+                seed=0,
+                config={"bootstrap_resamples": 100, "include_b1": False, "target_fpr": 0.05},
+            )
+        finally:
+            container.close()
+
+    first = _run(tmp_path / "first")
+    second = _run(tmp_path / "second")
+    assert first.succeeded, first.run.error
+    assert second.succeeded, second.run.error
+    assert first.manifest is not None
+    assert second.manifest is not None
+    assert first.report_dir is not None
+    assert second.report_dir is not None
+    original, rerun = first.manifest, second.manifest
+    assert original.config_hash == rerun.config_hash
+    assert original.dataset_hashes == rerun.dataset_hashes
+    assert original.model_fingerprints == rerun.model_fingerprints
+    assert original.metric_results_hash == rerun.metric_results_hash
+    verification = verify_rerun(original, rerun, tolerance=0.0)
+    assert verification.equal, verification.mismatched_fields
+    assert all(delta == 0.0 for delta in verification.metric_deltas.values())
+
+    for result_item in (first, second):
+        assert result_item.report_dir is not None
+        assert result_item.manifest is not None
+        report_dir = result_item.report_dir
+        report_md = (report_dir / "report.md").read_text(encoding="utf-8")
+        assert "## Limitations" in report_md
+        limitations = report_md.split("## Limitations", 1)[1]
+        assert "Micro-scale subjects" in limitations
+        assert "Uncertain training provenance" in limitations
+        assert "T-01" in limitations
+        assert (report_dir / "manifest.json").is_file()
+        assert (report_dir / "metrics.json").is_file()
+        assert len(list((report_dir / "figures").glob("*.svg"))) >= 3
+        # Stored manifest parses and verifies through the canonical reader.
+        reloaded = manifest_from_json((report_dir / "manifest.json").read_bytes())
+        assert reloaded.digest == result_item.manifest.digest
