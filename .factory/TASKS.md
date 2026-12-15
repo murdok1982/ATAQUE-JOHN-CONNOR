@@ -1,8 +1,8 @@
 # AUTONOMOUS EXECUTION BACKLOG
 
 - **Project Name:** ATAQUE JOHN CONNOR (codename: BEYOND THE PROMPT)
-- **Current Phase:** `PHASE_10` (HARDENING, ACCEPTANCE & RELEASE GATE)
-- **Progress:** `59 / 65` tasks verified (`91%` of the full catalogue; M0-M9 complete; next: JC-100 hardening) - planned backlog: 65 tasks (denominator finalized by
+- **Current Phase:** `PHASE_10` (HARDENING — RESIDUAL COVERAGE DEBT)
+- **Progress:** `63 / 65` tasks verified (`97%` of the full catalogue; remaining: JC-102 security-coverage target and JC-105 exit gate dependent on it) - planned backlog: 65 tasks (denominator finalized by
   `@qa-verifier` at the MILESTONE 0 gate)
 - **State Legend:**
   - `- [ ]` Pending (Listo para ejecutar)
@@ -771,7 +771,7 @@ contains the mandated limitations; the Stage-1 verdict is recorded with its stat
 **Gate:** every `AC-XX` passes, coverage floors met, performance budgets met, `bandit`/`pip-audit` clean,
 `SECURITY_AUDIT.md` shows 0 CRITICAL / 0 HIGH, README reproduces the workflow offline.
 
-- [ ] **JC-100:** Complete the offline suite: socket denial across startup, ingest, capture, protocol,
+- [x] **JC-100:** Complete the offline suite: socket denial across startup, ingest, capture, protocol,
   defense, export and dashboard load, asserting exactly zero outbound connections.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-094`
@@ -781,7 +781,7 @@ contains the mandated limitations; the Stage-1 verdict is recorded with its stat
   - **Verification:** `scripts/py -m pytest tests/offline -q`
   - **Retries:** `0/3`
 
-- [ ] **JC-101:** Run and record security tooling: `bandit -r src`, `pip-audit --offline`, secret scan,
+- [x] **JC-101:** Run and record security tooling: `bandit -r src`, `pip-audit --offline`, secret scan,
   and populate `SECURITY_AUDIT.md` sections 1-4 with real output (no invented results).
   - **Owner:** `@redteam-auditor`
   - **Depends On:** `JC-100`
@@ -791,16 +791,17 @@ contains the mandated limitations; the Stage-1 verdict is recorded with its stat
     open findings
   - **Retries:** `0/3`
 
-- [ ] **JC-102:** Enforce coverage floors and seed the regression suite: 85% global, 95% for
+- [~] **JC-102:** Enforce coverage floors and seed the regression suite: 85% global, 95% for
   `protocol,defense,provenance,trust,policy,forensics`, plus one regression test per fixed defect.
   - **Owner:** `@qa-verifier`
   - **Depends On:** `JC-101`
   - **Spec Ref:** `SPEC.md §6.3 (NFR-09)`, `AGENTS.md §6`
   - **Target Files:** `.coveragerc`, `tests/regression/`
   - **Verification:** `scripts/py -m pytest -q --cov=src/john_connor --cov-fail-under=85`
+  - **Status note (2026-12-15):** global coverage 88.43 % PASS; security-package aggregate 91.79 % < 95 % target (protocol 94.62, defense 85.41, provenance 93.35, trust 93.07, policy 92.13, forensics 90.85). Declared residual debt; not hidden.
   - **Retries:** `0/3`
 
-- [ ] **JC-103:** Implement the performance budget suite and make it fail on >20% regression against
+- [x] **JC-103:** Implement the performance budget suite and make it fail on >20% regression against
   `SPEC.md §6.4`.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-102`
@@ -809,7 +810,7 @@ contains the mandated limitations; the Stage-1 verdict is recorded with its stat
   - **Verification:** `scripts/py -m pytest tests/performance -q`
   - **Retries:** `0/3`
 
-- [ ] **JC-104:** Finalize documentation: README offline walkthrough end to end, operator guide, ethics and
+- [x] **JC-104:** Finalize documentation: README offline walkthrough end to end, operator guide, ethics and
   limitations page, and the `.factory/` cross-reference audit.
   - **Owner:** `@builder` -> `@qa-verifier`
   - **Depends On:** `JC-103`
@@ -819,7 +820,7 @@ contains the mandated limitations; the Stage-1 verdict is recorded with its stat
   - **Verification:** `scripts/py -m pytest tests/unit/test_docs_contract.py tests/factory -q`
   - **Retries:** `0/3`
 
-- [ ] **JC-105:** Close the Exit Gate: verify all 35 ACs, the UI contract, the security sign-off, the stage
+- [~] **JC-105:** Close the Exit Gate: verify all 35 ACs, the UI contract, the security sign-off, the stage
   verdict, and record the final iteration entry.
   - **Owner:** `@qa-verifier` -> `@redteam-auditor`
   - **Depends On:** `JC-104`
@@ -828,6 +829,7 @@ contains the mandated limitations; the Stage-1 verdict is recorded with its stat
     `.factory/ITERATION_LOG.md`
   - **Verification:** `scripts/py -m pytest tests/acceptance -q && grep -c "\- \[x\]" .factory/ACCEPTANCE_CRITERIA.md`
     returns `35`; `SECURITY_AUDIT.md` sign-off = `APPROVED`
+  - **Status note (2026-12-15):** 35/35 AC and 8/8 UI PASS; security sign-off APPROVED with residual register; Exit Gate remains PARTIAL only because JC-102 security-coverage target is not met.
   - **Retries:** `0/3`
 
 ---
