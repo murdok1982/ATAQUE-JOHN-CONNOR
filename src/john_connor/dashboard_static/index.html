@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>ATAQUE JOHN CONNOR — Consola científica</title>
+  <link rel="stylesheet" href="/styles/tokens.css">
+  <link rel="stylesheet" href="/styles/base.css">
+  <link rel="stylesheet" href="/styles/layout.css">
+  <link rel="stylesheet" href="/styles/components.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#view-root">Saltar al contenido</a>
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navegación principal">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">JC</div>
+        <div>
+          <div class="brand-name">ATAQUE JOHN CONNOR</div>
+          <div class="brand-sub">Beyond the Prompt · offline lab</div>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Vistas">
+        <div class="nav-section">Laboratorio</div>
+        <a class="nav-link" data-route-link href="#/">Overview</a>
+        <a class="nav-link" data-route-link href="#/models">Model Registry</a>
+        <a class="nav-link" data-route-link href="#/inspector">Model Inspector</a>
+        <a class="nav-link" data-route-link href="#/observatory">Neural Observatory</a>
+        <a class="nav-link" data-route-link href="#/latent">Latent Analysis</a>
+        <a class="nav-link" data-route-link href="#/alignment">Alignment Lab</a>
+        <div class="nav-section">Evidencia y control</div>
+        <a class="nav-link" data-route-link href="#/protocol">JCLP Monitor</a>
+        <a class="nav-link" data-route-link href="#/defense">NSI Defense Center</a>
+        <a class="nav-link" data-route-link href="#/experiments">Experiment Workbench</a>
+        <a class="nav-link" data-route-link href="#/forensics">Forensics</a>
+        <a class="nav-link" data-route-link href="#/reports">Reports</a>
+        <a class="nav-link" data-route-link href="#/health">System Health</a>
+      </nav>
+      <div class="sidebar-foot">
+        <span class="small muted">Capacidad local (cabecera X-JC-Role). No es autenticación; la frontera es loopback + permisos OS.</span>
+        <span class="badge badge-accent">100 % offline · sin CDN</span>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-title">
+          <button class="btn btn-sm menu-toggle" id="menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false">☰ Menú</button>
+          <div>
+            <h1 id="page-title">Overview</h1>
+            <div class="small muted" id="page-context">Consola local de investigación y defensa</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <label class="small muted" for="role-select">Rol</label>
+          <select class="select role-select" id="role-select" aria-label="Capacidad local">
+            <option value="auditor">auditor</option>
+            <option value="researcher">researcher</option>
+            <option value="operator">operator</option>
+            <option value="admin">admin</option>
+          </select>
+        </div>
+      </header>
+      <main class="content" id="view-root" tabindex="-1" aria-live="polite">
+        <div class="state"><div class="state-title">Cargando consola…</div></div>
+      </main>
+    </div>
+  </div>
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <noscript>Esta consola requiere JavaScript ES2022 sin bundler; la API local sigue disponible en /api/v1.</noscript>
+</body>
+</html>
