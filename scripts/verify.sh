@@ -23,7 +23,7 @@ echo "[jc] mypy (strict)"
 "$PY" -m mypy src
 
 echo "[jc] bandit (SAST)"
-"$PY" -m bandit -q -r src
+"$PY" -m bandit -q -c .bandit -r src
 
 echo "[jc] pytest"
 "$PY" -m pytest -q
