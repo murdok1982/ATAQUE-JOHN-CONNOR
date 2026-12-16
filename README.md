@@ -49,6 +49,12 @@
 | Dashboard | Consola buildless de 12 vistas en `/` (`src/john_connor/dashboard_static/`) |
 | Evidencia científica | `EL-002` en `.factory/EXPERIMENT_LOG.md` — ver resumen abajo |
 | Compuertas | `scripts/verify.sh` (ruff, format, mypy strict, bandit, pytest) · cobertura global ≥ 85 % |
+| Integración | Rama `main` con la Etapa 1 completa; historial atómico fragmentado por módulo, documento y prueba (sin cambios de código respecto de `EL-002`) |
+
+> **Integración verificada (2026-12-16):** los 45 commits funcionales de la Etapa 1 se reescribieron en
+> 227 commits atómicos (implementación → configuración/documentación → pruebas) conservando
+> exactamente el mismo árbol de archivos. `main` se actualizó por avance rápido sobre
+> `v0.1.0-m0` y se verificó de nuevo con `bash scripts/verify.sh`.
 
 ### Resultado corregido de `EXP-S1-001` (EL-002, `EXPERIMENTAL`)
 
@@ -197,6 +203,18 @@ Evidencia principal:
 - `.factory/SECURITY_AUDIT.md` — auditoría adversarial, hallazgos y sign-off.
 - `.factory/EXPERIMENT_LOG.md` — `EL-002` con métricas crudas, hashes y limitaciones.
 - `docs/operator-guide.md`, `docs/limitations.md`, `README.es.md`.
+
+## Verificación tras la integración
+
+```bash
+bash scripts/verify.sh
+scripts/py -m pytest tests/unit/test_docs_contract.py tests/factory tests/offline -q
+```
+
+El árbol de código es idéntico al de la ejecución de `EL-002` previa a la fragmentación del historial
+(hash de árbol `a40b68614ef06e96ec04e28e26742dda62ef0c05`). La reescritura no alteró código, datos,
+pruebas ni evidencia: solo dividió cada commit original en commits atómicos por módulo, archivo de
+documentación y archivo de prueba.
 
 **Nota de honestidad sobre cobertura:** la compuerta global exige ≥ 85 % (alcanzada). La meta de 95 %
 para módulos críticos de seguridad está configurada como objetivo de mejora continua y su estado real

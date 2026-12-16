@@ -18,6 +18,11 @@ Esta versión corrige el README anterior: **no** estamos solo en M0, la suite ya
 dashboard **no** está pendiente. La Etapa 1 (`EXP-S1-001`) se ejecutó sobre `moe_v7`/`moe_v8` y está
 registrada como `EL-002` (`EXPERIMENTAL`) en `.factory/EXPERIMENT_LOG.md`.
 
+> **Integración verificada (2026-12-16):** `main` contiene la Etapa 1 completa en un historial
+> fragmentado en 227 commits atómicos (implementación → configuración/documentación → pruebas). La
+> reescritura conserva exactamente el mismo árbol de archivos que la ejecución de `EL-002`
+> (`a40b68614ef06e96ec04e28e26742dda62ef0c05`) y se verificó de nuevo con `bash scripts/verify.sh`.
+
 | Área | Estado verificado |
 | :--- | :--- |
 | Núcleo, registro, loader safetensors | Implementado y probado |
@@ -62,6 +67,7 @@ scripts/py -m uvicorn --factory john_connor.api.app:create_app --host 127.0.0.1 
 - Datos mutables (SQLite, claves, bundles) deben vivir en POSIX; el runtime falla cerrado en exFAT.
 - Experimento real: `scripts/py -m pytest tests/e2e/test_stage1_experiment.py -q --runslow`
 - Cobertura: `scripts/py -m pytest -q --cov=src/john_connor --cov-fail-under=85`
+- Contrato de documentación y Factory: `scripts/py -m pytest tests/unit/test_docs_contract.py tests/factory tests/offline -q`
 
 ## Seguridad
 
