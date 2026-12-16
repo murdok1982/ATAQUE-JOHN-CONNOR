@@ -239,3 +239,31 @@ moe_v7 smoke (local_files_only, sockets denied)   -> 2,623,296 params, 3x[1,5,64
 - **Failures / blockers:** JC-102 security-package coverage target 95 % not met (91.79 % aggregate); JC-105 Exit Gate therefore partial. No CRITICAL/HIGH security findings. Scientific hypotheses H1/H3/H5 negative and retained.
 - **Risks updated:** R-01 T-01 in-distribution residual; R-02 local root can rewrite DB (detected); R-05 socket monkeypatch not OS isolation; R-06 security coverage below target.
 - **Next steps:** add adversarial branch tests for `policy/rules.py`, `policy/engine.py`, `provenance/keys.py`, `protocol/transport.py`, `defense/pipeline.py` and `defense/verifier.py` to close JC-102 (≥95 % per security package), then re-run JC-105 Exit Gate and update SECURITY_AUDIT/ACCEPTANCE_CRITERIA.
+
+---
+
+## Iteration 9 - Integración en `main` y fragmentación atómica del historial (2026-12-16)
+
+- **Phase:** repository integration / history maintenance
+- **Iteration status:** `COMPLETE`
+- **Scope:** publicar en `main` la Etapa 1 completa (previamente en `feat/sdd-convergence`) y fragmentar
+  el historial para aumentar su granularidad sin modificar el árbol de archivos.
+- **History rewrite:** los 45 commits lineales sobre `origin/main` (`77afe51`, tag `v0.1.0-m0`) hasta
+  `b0731b3` se reescribieron en 227 commits atómicos (implementación por módulo, configuración y
+  documentación, y un commit por archivo de prueba). Se conservaron autor y fecha de autor originales,
+  y cada fragmento registra en el cuerpo el commit original del que procede.
+- **Tree integrity:** `git rev-parse <tip>^{tree}` antes y después de la reescritura =
+  `a40b68614ef06e96ec04e28e26742dda62ef0c05`; `git diff` vacío. No se alteró código, pruebas, datos ni
+  evidencia científica.
+- **Documentation:** `README.md` y `README.es.md` actualizados con el estado de integración, el comando
+  de verificación del contrato de documentación/Factory/offline y el hash de árbol verificable.
+- **Verification executed:**
+  - `bash scripts/verify.sh` → exit 0 (ruff check, ruff format 282 files, mypy strict 147 source files,
+    bandit SAST and full pytest suite green).
+  - `scripts/py -m pytest tests/unit/test_docs_contract.py tests/factory tests/offline -q` → 46 passed.
+  - `git diff --check` → clean.
+- **Git publication:** `main` se publica por avance rápido (sin force) sobre `origin/main`;
+  `feat/sdd-convergence` se alinea con el nuevo historial mediante `--force-with-lease`. La historia
+  original queda preservada solo en ramas locales de respaldo (`backup/*-pre-fragment`).
+- **Risks / notes:** no cambia el veredicto científico (`EL-002`, `EXPERIMENTAL`) ni el residual de
+  cobertura de seguridad de JC-102/JC-105.
